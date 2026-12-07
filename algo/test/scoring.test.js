@@ -135,8 +135,8 @@ test("CDR：三卷计分与 uuid 可追溯（AC-3）", function () {
   const informant = loadSchema("cdr_informant");
   const patient = loadSchema("cdr_patient");
   const responses = [
-    buildResponse(informant, { inf_mem_1: "是", inf_note: "" }),
-    buildResponse(patient, { pat_mem_1: "是", pat_note: "" }),
+    buildResponse(informant, { b1_1: "是", b6_note: "" }),
+    buildResponse(patient, { a1_1: "是", a3_note: "" }),
     buildResponse(rating, { mem: "1 轻度", ori: "1 轻度", jud: "1 轻度", soc: "1 轻度", hom: "1 轻度", self: "1 轻度" })
   ];
   responses[0].response_uuid = "resp-inf";

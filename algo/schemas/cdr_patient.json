@@ -1,12 +1,14 @@
 {
   "form_id": "cdr_patient",
   "name": "临床痴呆评定量表（CDR）· 受试者访谈卷",
-  "version": 1,
+  "version": 2,
   "respondent_type": "self",
-  "source": "《5.CDR.pdf》p4-p6：询问受试者（记忆、定向、判断与解决问题）。访谈条目不计分，计分见 cdr_rating",
+  "source": "《5.CDR.pdf》p4-p6「2）询问受试者」完整条目；访谈条目不计分，计分见 cdr_rating",
+  "note": "所有条目 scored=false；访谈记录由医生据此完成 cdr_rating 的 6 个功能域评分。",
   "items": [
     {
-      "item_id": "pat_mem_1",
+      "item_id": "a1_1",
+      "section": "记忆",
       "text": "你在记忆或思维方面有问题吗？",
       "type": "single",
       "scored": false,
@@ -22,56 +24,202 @@
       ]
     },
     {
-      "item_id": "pat_mem_2",
-      "text": "复述姓名与地址：张丹 / 北京市 / 王府井街 / 42 号（记录正确成份）",
+      "item_id": "a1_2",
+      "section": "记忆",
+      "text": "复述一周以内的事件（记录内容，并按 0 大部分正确 / 0.5 部分正确 / 1 大部分不正确 人工判定）",
       "type": "text_note",
       "scored": false
     },
     {
-      "item_id": "pat_mem_3",
-      "text": "请重复刚才让您记住的名称和地址（记录正确成份）",
+      "item_id": "a1_3",
+      "section": "记忆",
+      "text": "复述一月以内的事件",
       "type": "text_note",
       "scored": false
     },
     {
-      "item_id": "pat_ori_1",
+      "item_id": "a1_4",
+      "section": "记忆",
+      "text": "记住姓名与地址：张丹 / 北京市 / 王府井街 / 42 号（重复至能正确重复，最多三遍）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_5",
+      "section": "记忆",
+      "text": "你是什么时候出生的？（年/月/日）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_6",
+      "section": "记忆",
+      "text": "你在什么地方出生的？（省/市（县））",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_7",
+      "section": "记忆",
+      "text": "你最后就读的学校（名称/地点/年级）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_8",
+      "section": "记忆",
+      "text": "你主要的工作是什么？假如没有，配偶的主要工作是什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_9",
+      "section": "记忆",
+      "text": "你最后的主要工作是什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_10",
+      "section": "记忆",
+      "text": "你（或配偶）何时退休的？为什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a1_11",
+      "section": "记忆",
+      "text": "请重复刚才让您记住的名称和地址（记录正确的成份）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "a2_1",
+      "section": "定向",
       "text": "今天是几号？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "否",
+          "label": "正确",
           "score": 0
         },
         {
-          "label": "是",
+          "label": "不正确",
           "score": 1
         }
       ]
     },
     {
-      "item_id": "pat_ori_2",
+      "item_id": "a2_2",
+      "section": "定向",
       "text": "今天是星期几？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "否",
+          "label": "正确",
           "score": 0
         },
         {
-          "label": "是",
+          "label": "不正确",
           "score": 1
         }
       ]
     },
     {
-      "item_id": "pat_ori_3",
+      "item_id": "a2_3",
+      "section": "定向",
+      "text": "现在是几月份？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a2_4",
+      "section": "定向",
+      "text": "今年是哪一年？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a2_5",
+      "section": "定向",
       "text": "这个地方的名称是什么？",
       "type": "single",
       "scored": false,
       "options": [
         {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a2_6",
+      "section": "定向",
+      "text": "我们住在哪个城市或城镇？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a2_7",
+      "section": "定向",
+      "text": "现在几点了？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a2_8",
+      "section": "定向",
+      "text": "受试者知道陪他/她来的人是谁吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
           "label": "否",
           "score": 0
         },
@@ -82,80 +230,182 @@
       ]
     },
     {
-      "item_id": "pat_jud_1",
+      "item_id": "a3_1",
+      "section": "判断",
       "text": "相似性：萝卜和菜花有什么相似之处？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "蔬菜",
+          "label": "0 蔬菜",
           "score": 0
         },
         {
-          "label": "吃的东西/生长的东西",
+          "label": "1 吃的东西/生长的东西/能做饭的东西",
           "score": 1
         },
         {
-          "label": "回答不切题",
+          "label": "2 回答不切题/不一样/买来的",
           "score": 2
         }
       ]
     },
     {
-      "item_id": "pat_jud_2",
+      "item_id": "a3_2",
+      "section": "判断",
+      "text": "相似性：书桌和书架有什么相似之处？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 家具/办公家具/都是放书用的",
+          "score": 0
+        },
+        {
+          "label": "1 木头的/有腿",
+          "score": 1
+        },
+        {
+          "label": "2 回答不切题/不一样",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "a3_3",
+      "section": "判断",
+      "text": "区别：谎言和错误有什么不同？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 一个故意，一个无意",
+          "score": 0
+        },
+        {
+          "label": "1 一个不好，一个好；或只解释一个",
+          "score": 1
+        },
+        {
+          "label": "2 其他答案，差不多",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "a3_4",
+      "section": "判断",
       "text": "区别：河流和运河有什么不同？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "一个天然，一个人工",
+          "label": "0 一个天然，一个人工",
           "score": 0
         },
         {
-          "label": "其它答案",
+          "label": "2 其它答案",
           "score": 2
         }
       ]
     },
     {
-      "item_id": "pat_jud_3",
+      "item_id": "a3_5",
+      "section": "判断",
       "text": "计算：1 元等于多少个 5 分？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "否",
+          "label": "正确",
           "score": 0
         },
         {
-          "label": "是",
+          "label": "不正确",
           "score": 1
         }
       ]
     },
     {
-      "item_id": "pat_jud_4",
-      "text": "判断：当你到达一个陌生的城市，你如何找到你想到达的单位？",
+      "item_id": "a3_6",
+      "section": "判断",
+      "text": "计算：六元七角五分等于多少个二角五分？",
       "type": "single",
       "scored": false,
       "options": [
         {
-          "label": "问路/查地图/打 114",
+          "label": "正确",
           "score": 0
         },
         {
-          "label": "其他不佳答案",
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a3_7",
+      "section": "判断",
+      "text": "计算：从 20 减去 3，再从每一个得数连续减 3",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "正确",
+          "score": 0
+        },
+        {
+          "label": "不正确",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "a3_8",
+      "section": "判断",
+      "text": "判断：当你到达一个陌生的城市，你如何找到你想到达的一个单位？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 问路人/警察、查地图、打 114",
+          "score": 0
+        },
+        {
+          "label": "1 其他不佳的答案",
           "score": 1
         },
         {
-          "label": "没有明确反应",
+          "label": "2 没有明确的反应",
           "score": 2
         }
       ]
     },
     {
-      "item_id": "pat_note",
-      "text": "访谈记录与补充说明",
+      "item_id": "a3_9",
+      "section": "判断",
+      "text": "受试者对自身生活能力减退和处境以及为什么来做检查的理解程度",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "1 自知力好",
+          "score": 1
+        },
+        {
+          "label": "2 有部份自知力",
+          "score": 2
+        },
+        {
+          "label": "3 无自知力",
+          "score": 3
+        }
+      ]
+    },
+    {
+      "item_id": "a3_note",
+      "section": "判断",
+      "text": "其它需要澄清的注释",
       "type": "text_note",
       "scored": false
     }
