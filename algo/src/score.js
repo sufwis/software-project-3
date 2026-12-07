@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { newId } from "./uuid.js";
 import { PLUGINS } from "./plugins.js";
 import { resolveEducation } from "./education.js";
 
@@ -176,7 +176,7 @@ function scoreWithSchema(response, schema, subject) {
   const grade = buildGrade(schema, subject, metrics, primaryMetric, na);
 
   return {
-    score_uuid: randomUUID(),
+    score_uuid: newId(),
     case_key: response && response.case_key ? response.case_key : null,
     form_id: schema.form_id,
     form_version: schema.version,
