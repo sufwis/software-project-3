@@ -3,7 +3,7 @@
 > 项目：AD临床前期SCD人群筛查量表系统 —— 后端部分
 > 最后更新：2026-12-02
 > 技术栈：Spring Boot 3.4.0 + Spring Data JDBC + MySQL 8.0 + JWT (jjwt)
-> 代码位置：本目录 `ad-scale-backend/`
+> 代码位置：本目录 `后端/`
 
 ---
 

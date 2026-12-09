@@ -18,7 +18,7 @@
 
 ## 2. 目录结构
 
-    algo/
+    算法/
       README.md                     本说明
       package.json                  脚本入口
       src/                          计分引擎

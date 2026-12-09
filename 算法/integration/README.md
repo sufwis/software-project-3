@@ -14,7 +14,7 @@
 
 **第 1 步：创建计分器（应用启动时一次）**
 
-    import { createScoring } from '@/algo/integration/index.js'
+    import { createScoring } from '@/算法/integration/index.js'
 
     const scoring = createScoring()
     const forms = scoring.listForms()          // 量表清单，可直接用于"量表选择"页
