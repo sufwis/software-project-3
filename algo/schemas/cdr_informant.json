@@ -1,0 +1,1035 @@
+{
+  "form_id": "cdr_informant",
+  "name": "临床痴呆评定量表（CDR）· 知情者访谈卷",
+  "version": 2,
+  "respondent_type": "informant",
+  "source": "《5.CDR.pdf》p1-p4「1）询问知情者」完整条目；访谈条目不计分，计分见 cdr_rating（6 域分值 + 整体评分规则）",
+  "note": "所有条目 scored=false；goto 表示访谈跳转，被跳过的题前端记为 skipped，不得记为不适用(NA)。",
+  "items": [
+    {
+      "item_id": "b1_1",
+      "section": "记忆",
+      "text": "他/她有记忆或思维的问题吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b1_1a",
+      "section": "记忆",
+      "text": "假如是，这个问题是经常的吗（而不是偶尔出现）？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b1_2",
+      "section": "记忆",
+      "text": "他/她能回忆起最近发生的事情吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b1_3",
+      "section": "记忆",
+      "text": "他/她能记住短的购物清单吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b1_4",
+      "section": "记忆",
+      "text": "在过去的一年中他/她记忆力有减退吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b1_5",
+      "section": "记忆",
+      "text": "他/她的记忆状况是否几年前就严重到妨碍他/她的日常活动能力（或退休前的活动）？（别人的看法）",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b1_6",
+      "section": "记忆",
+      "text": "他/她会完全忘记几周内的大事吗（如：来访、出行、聚会、婚礼等）？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "很少",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "通常",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b1_7",
+      "section": "记忆",
+      "text": "他/她经常忘记重要事情的确切细节吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "很少",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "通常",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b1_8",
+      "section": "记忆",
+      "text": "他/她经常完全忘记很早以前的重要事情吗（如：生日、结婚日期、就业单位）？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "很少",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "通常",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b1_9",
+      "section": "记忆",
+      "text": "记录一周以内的事件（地点、开始/持续/结束时间、参加者、如何到达现场）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_10",
+      "section": "记忆",
+      "text": "记录一月以内的事件",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_11",
+      "section": "记忆",
+      "text": "他/她是什么时候出生的？（年/月/日）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_12",
+      "section": "记忆",
+      "text": "他/她在什么地方出生的？（省/市（县））",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_13",
+      "section": "记忆",
+      "text": "他/她最后就读的学校（名称/地点/年级）",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_14",
+      "section": "记忆",
+      "text": "他/她主要的工作是什么？假如没有，配偶的主要工作是什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_15",
+      "section": "记忆",
+      "text": "他/她最后的主要工作是什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b1_16",
+      "section": "记忆",
+      "text": "他/她（或配偶）何时退休的？为什么？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b2_1",
+      "section": "定向",
+      "text": "他/她是否经常准确知道当月的日期？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_2",
+      "section": "定向",
+      "text": "月份？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_3",
+      "section": "定向",
+      "text": "年份？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_4",
+      "section": "定向",
+      "text": "星期几？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_5",
+      "section": "定向",
+      "text": "他/她判断时间关系有困难吗（如发生在过去互相关联的事情）？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "很少",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "通常",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_6",
+      "section": "定向",
+      "text": "在熟悉的街区，他/她是否能找到自己想去的地方？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_7",
+      "section": "定向",
+      "text": "在居住区以外的地方，他/她是否能从一个地方到另一个地方？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b2_8",
+      "section": "定向",
+      "text": "在室内，他/她是否能找到自己想去的地方？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b3_1",
+      "section": "判断",
+      "text": "总的来说，评定他/她解决问题的能力",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "和以前一样好",
+          "score": 0
+        },
+        {
+          "label": "不如以前好",
+          "score": 1
+        },
+        {
+          "label": "一般",
+          "score": 2
+        },
+        {
+          "label": "差",
+          "score": 3
+        },
+        {
+          "label": "根本没有能力",
+          "score": 4
+        }
+      ]
+    },
+    {
+      "item_id": "b3_2",
+      "section": "判断",
+      "text": "评定他/她处理少量钱财的能力（换零钱、找零钱）",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "没有丧失",
+          "score": 0
+        },
+        {
+          "label": "有些丧失",
+          "score": 1
+        },
+        {
+          "label": "严重丧失",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b3_3",
+      "section": "判断",
+      "text": "评定他/她处理复杂财务或生意交易的能力（收支平衡、付费）",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "没有丧失",
+          "score": 0
+        },
+        {
+          "label": "有些丧失",
+          "score": 1
+        },
+        {
+          "label": "严重丧失",
+          "score": 2
+        }
+      ]
+    },
+    {
+      "item_id": "b3_4",
+      "section": "判断",
+      "text": "他/她是否能处理家庭中发生的紧急情况（水管渗漏、着火）",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "和以前一样好",
+          "score": 0
+        },
+        {
+          "label": "因为思维障碍不如以前好",
+          "score": 1
+        },
+        {
+          "label": "严重丧失",
+          "score": 2
+        },
+        {
+          "label": "由于其它原因不如以前好（具体）",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b3_5",
+      "section": "判断",
+      "text": "他/她能理解所处境况或别人对某一问题的解释吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b3_6",
+      "section": "判断",
+      "text": "在社交场合或与他人交往时，他/她的行为适当吗（按平常风格，评定行为不是外表）？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "通常",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "很少",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b4_1",
+      "section": "社会活动",
+      "text": "他/她仍在工作吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "是",
+          "score": 0
+        },
+        {
+          "label": "否",
+          "score": 1
+        },
+        {
+          "label": "不适用",
+          "score": 9
+        }
+      ],
+      "goto": [
+        {
+          "when": "是",
+          "to": "b4_3"
+        },
+        {
+          "when": "不适用",
+          "to": "b4_4"
+        }
+      ]
+    },
+    {
+      "item_id": "b4_2",
+      "section": "社会活动",
+      "text": "记忆或思维障碍是他/她决定退休的原因吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b4_3",
+      "section": "社会活动",
+      "text": "因为记忆或思维障碍，他/她在工作中有明显的困难吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "无或很少",
+          "score": 0
+        },
+        {
+          "label": "有时",
+          "score": 1
+        },
+        {
+          "label": "通常",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b4_4",
+      "section": "社会活动",
+      "text": "他/她过去骑自行车吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ],
+      "goto": [
+        {
+          "when": "否",
+          "to": "b4_8"
+        }
+      ]
+    },
+    {
+      "item_id": "b4_5",
+      "section": "社会活动",
+      "text": "他/她现在骑自行车吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b4_6",
+      "section": "社会活动",
+      "text": "如果否，是否是因为记忆力或思维问题？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b4_7",
+      "section": "社会活动",
+      "text": "假如他/她仍坚持骑自行车，是否会因为思维能力不佳而出现问题或危险？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b4_8",
+      "section": "社会活动",
+      "text": "他/她能独立购买需要的东西吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "总是",
+          "score": 0
+        },
+        {
+          "label": "有时（购买有限数量、重复购买或忘记所需物品）",
+          "score": 1
+        },
+        {
+          "label": "很少或从来不（每次购物均需别人陪同）",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b4_9",
+      "section": "社会活动",
+      "text": "他/她在家庭以外能独立地进行活动吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "总是（有意义的参加活动，如发表意见、选举）",
+          "score": 0
+        },
+        {
+          "label": "有时（有限地或进行常规活动，如能开会、能去理发）",
+          "score": 1
+        },
+        {
+          "label": "很少或从来不（没有帮助一般不能进行活动）",
+          "score": 2
+        },
+        {
+          "label": "不详",
+          "score": 9
+        }
+      ]
+    },
+    {
+      "item_id": "b4_10",
+      "section": "社会活动",
+      "text": "他/她是否经常被带去参加家庭以外的社会活动？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b4_11",
+      "section": "社会活动",
+      "text": "不经意的观察会觉得他/她的行为异常吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b4_12",
+      "section": "社会活动",
+      "text": "他/她能很好地参加社交活动吗？",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "否",
+          "score": 0
+        },
+        {
+          "label": "是",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b5_1a",
+      "section": "家务与爱好",
+      "text": "他/她做家务的能力出现了什么变化？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b5_1b",
+      "section": "家务与爱好",
+      "text": "他/她还能把哪些事情做好？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b5_2a",
+      "section": "家务与爱好",
+      "text": "他/她从事业余爱好的能力有什么改变？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b5_2b",
+      "section": "家务与爱好",
+      "text": "他/她还能把哪些爱好的事情做好？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b5_3",
+      "section": "家务与爱好",
+      "text": "有哪些家务和爱好他/她再也无法做好了？",
+      "type": "text_note",
+      "scored": false
+    },
+    {
+      "item_id": "b5_4",
+      "section": "家务与爱好",
+      "text": "患者做家务的能力",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "没有丧失",
+          "score": 0
+        },
+        {
+          "label": "部分丧失",
+          "score": 0.5
+        },
+        {
+          "label": "严重丧失",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "item_id": "b5_5",
+      "section": "家务与爱好",
+      "text": "他/她做家务的能力（检查者综合判断）",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "在日常活动中功能正常",
+          "score": 0
+        },
+        {
+          "label": "能进行日常活动，但达不到既往水平",
+          "score": 1
+        },
+        {
+          "label": "能独立完成某些活动（吸尘器、做简单的饭）",
+          "score": 2
+        },
+        {
+          "label": "仅能从事有限的活动（指导下洗盘子、摆碗筷）",
+          "score": 3
+        },
+        {
+          "label": "缺乏有意义的功能（严密指导下可铺床）",
+          "score": 4
+        }
+      ]
+    },
+    {
+      "item_id": "b6_1",
+      "section": "个人自理",
+      "text": "穿衣",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 独立完成",
+          "score": 0
+        },
+        {
+          "label": "1 有时系错扣子等",
+          "score": 1
+        },
+        {
+          "label": "2 顺序错误，常忘记某一件",
+          "score": 2
+        },
+        {
+          "label": "3 不能穿衣",
+          "score": 3
+        }
+      ]
+    },
+    {
+      "item_id": "b6_2",
+      "section": "个人自理",
+      "text": "清洁与修饰",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 无需帮助",
+          "score": 0
+        },
+        {
+          "label": "1 需要敦促",
+          "score": 1
+        },
+        {
+          "label": "2 有时需要帮助",
+          "score": 2
+        },
+        {
+          "label": "3 总是或几乎总是需要帮助",
+          "score": 3
+        }
+      ]
+    },
+    {
+      "item_id": "b6_3",
+      "section": "个人自理",
+      "text": "吃饭",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 干净，餐具适当",
+          "score": 0
+        },
+        {
+          "label": "1 零乱，只用汤勺",
+          "score": 1
+        },
+        {
+          "label": "2 只能吃简单的固体食物",
+          "score": 2
+        },
+        {
+          "label": "3 完全依赖他人喂食",
+          "score": 3
+        }
+      ]
+    },
+    {
+      "item_id": "b6_4",
+      "section": "个人自理",
+      "text": "括约肌控制",
+      "type": "single",
+      "scored": false,
+      "options": [
+        {
+          "label": "0 控制正常",
+          "score": 0
+        },
+        {
+          "label": "1 有时尿床",
+          "score": 1
+        },
+        {
+          "label": "2 经常尿床",
+          "score": 2
+        },
+        {
+          "label": "3 大小便失禁",
+          "score": 3
+        }
+      ]
+    },
+    {
+      "item_id": "b6_note",
+      "section": "个人自理",
+      "text": "其它需要澄清的注释",
+      "type": "text_note",
+      "scored": false
+    }
+  ],
+  "scoring": {
+    "mode": "none",
+    "version": 1,
+    "rules": [],
+    "metrics": []
+  }
+}
