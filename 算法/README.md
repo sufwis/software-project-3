@@ -34,7 +34,7 @@
       单元测试/             8 个测试文件、35 组用例
       tools/            validate-all / demo / e2e-demo / make-examples / build-schemas-js / build-phase2-schemas
       docs/             01-12 文档（见下）
-      README.md   package.json   算法周记.md
+      README.md   package.json   周记-第4周-算法.md   周记-第5周-算法.md
 
 ## 3. 文档索引（docs/）
 
