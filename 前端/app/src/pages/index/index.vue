@@ -87,13 +87,21 @@ export default {
       return (latest.updated_at || '').slice(0, 10)
     },
     doneText(subjectUuid) {
-      // CDR 三卷算一份评定，不按答卷条数重复计
+      // CDR 三卷算一份评定，不按答卷条数重复计；草稿不计已完成
       const set = new Set()
+      const drafts = new Set()
       this.responses
         .filter((r) => r.subject_uuid === subjectUuid)
-        .forEach((r) => set.add(CDR_FAMILY.indexOf(r.form_id) >= 0 ? 'cdr_rating' : r.form_id))
+        .forEach((r) => {
+          const key = CDR_FAMILY.indexOf(r.form_id) >= 0 ? 'cdr_rating' : r.form_id
+          if (r.status === 'draft') drafts.add(key)
+          else set.add(key)
+        })
       const n = set.size
-      return n ? '已完成 ' + n + ' 份' : '未开始'
+      if (n && drafts.size) return '已完成 ' + n + ' 份 · ' + drafts.size + ' 份草稿'
+      if (n) return '已完成 ' + n + ' 份'
+      if (drafts.size) return drafts.size + ' 份草稿'
+      return '未开始'
     },
     openSubject(id) {
       uni.navigateTo({ url: '/pages/subject/subject?uuid=' + id })

@@ -26,6 +26,45 @@
     const list = read('ad:responses').filter((r) => !r.deleted)
     return list.find((r) => r.form_id === form) || list[0]
   }
+  function write(k, v) { localStorage.setItem(k, JSON.stringify(v)) }
+
+  // 场景 scene=draft：往 localStorage 里注入一条草稿答卷（李秀兰·MoCA-B 已填 2 题，page_index=0）
+  function injectDraft() {
+    const sj = pickSubject('李秀兰')
+    const list = read('ad:responses')
+    if (list.some((r) => r.subject_uuid === sj.uuid && r.form_id === 'moca_b' && r.status === 'draft')) return
+    list.push({
+      response_uuid: 'draft-moca-demo-0001',
+      subject_uuid: sj.uuid,
+      form_id: 'moca_b',
+      form_version: '1.0',
+      scoring_version: '1.0',
+      respondent_type: 'clinician',
+      answers: [
+        { item_id: 'exec_connect', state: 'answered', value: '正确' },
+        { item_id: 'recall_immediate', state: 'answered', value: '苹果 火车' }
+      ],
+      timers: {},
+      bundle: '',
+      status: 'draft',
+      page_index: 0,
+      updated_at: new Date().toISOString()
+    })
+    write('ad:responses', list)
+  }
+  // 场景 scene=skip：给王德明的 CDR 知情者卷注入 b4_1=是 + b4_2 被标 skipped 的状态
+  function injectSkip() {
+    const list = read('ad:responses')
+    const target = list.find((r) => r.form_id === 'cdr_informant' && r.subject_uuid === pickSubject('王德明').uuid)
+    if (!target || target.__skipDone) return
+    const ids = target.answers.map((a) => a.item_id)
+    const ans = target.answers.filter((a) => a.item_id !== 'b4_1' && a.item_id !== 'b4_2')
+    ans.push({ item_id: 'b4_1', state: 'answered', value: '是' })
+    ans.push({ item_id: 'b4_2', state: 'skipped', value: null })
+    target.answers = ans
+    target.__skipDone = true
+    write('ad:responses', list)
+  }
 
   document.getElementById('seed').onload = () => {
     setTimeout(() => {
@@ -37,11 +76,19 @@
       else if (scene === 'form_mmse') url = base + 'form/form?subject=' + pickSubject('李秀兰').uuid + '&form=mmse'
       else if (scene === 'form_scd') url = base + 'form/form?subject=' + pickSubject('张建国').uuid + '&form=scd_q9'
       else if (scene === 'form_cdr') url = base + 'form/form?subject=' + pickSubject('王德明').uuid + '&form=cdr_patient&bundle=cdr'
+      else if (scene === 'form_cdr_info') url = base + 'form/form?subject=' + pickSubject('王德明').uuid + '&form=cdr_informant&bundle=cdr'
+      else if (scene === 'form_moca') url = base + 'form/form?subject=' + pickSubject('张建国').uuid + '&form=moca_b'
+      else if (scene === 'form_psqi') url = base + 'form/form?subject=' + pickSubject('张建国').uuid + '&form=psqi'
       else if (scene === 'result_scd') url = base + 'result/result?response=' + pickResponse('scd_q9').response_uuid
       else if (scene === 'result_mmse') url = base + 'result/result?response=' + pickResponse('mmse').response_uuid
       else if (scene === 'result_cdr') url = base + 'result/result?response=' + pickResponse('cdr_rating').response_uuid + '&cdr=1&subject=' + pickSubject('王德明').uuid
       else if (scene === 'transfer') url = base + 'transfer/transfer'
       else if (scene === 'stats') url = base + 'stats/stats'
+      // 草稿场景：注入一条 MoCA-B 草稿 → 档案页看「草稿」行 / 录入页看断点续录
+      else if (scene === 'subject_draft') { injectDraft(); url = base + 'subject/subject?uuid=' + pickSubject('李秀兰').uuid }
+      else if (scene === 'form_draft') { injectDraft(); url = base + 'form/form?subject=' + pickSubject('李秀兰').uuid + '&form=moca_b' }
+      // 跳转场景：CDR 知情者卷注入 b4_1=是 + b4_2 skipped → 结果页看「已跳过（跳转规则）」
+      else if (scene === 'result_skip') { injectSkip(); url = base + 'result/result?response=' + pickResponse('cdr_informant').response_uuid }
       f.src = url
     }, 1200)
   }

@@ -196,7 +196,8 @@ export default {
     reload() {
       const subjects = listSubjects()
       const map = new Map(subjects.map((s) => [s.uuid, s]))
-      this.allRows = listResponses().map((r) => {
+      // 统计只算已提交的答卷；草稿（FR-14）不进份数、不进分数分布
+      this.allRows = listResponses().filter((r) => r.status !== 'draft').map((r) => {
         const s = map.get(r.subject_uuid) || getSubject(r.subject_uuid) || {}
         let scoreText = '—'
         let scoreValue = null

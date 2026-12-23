@@ -42,7 +42,7 @@
           <text class="detail-raw">作答</text>
           <text class="detail-score">得分</text>
         </view>
-        <view v-for="d in detail" :key="d.key" class="detail-row" :class="d.kind">
+        <view v-for="d in detail" :key="d.key" class="detail-row" :class="d.kind" :style="d.hl ? 'background:#e8f1f4' : ''">
           <text class="detail-id t-mono">{{ d.id }}</text>
           <text class="detail-raw">{{ d.raw }}</text>
           <text class="detail-score">{{ d.score }}</text>
@@ -134,6 +134,7 @@ export default {
         const d = (this.result.detail || []).find((x) => x.item_id === it.item_id) || {}
         let raw = '—'
         if (d.state === 'na') raw = '不适用'
+        else if (d.state === 'skipped') raw = '已跳过（跳转规则）'
         else if (d.state === 'unanswered') raw = '未答'
         else if (d.option) raw = d.option
         else if (d.raw !== null && d.raw !== undefined && d.raw !== '') raw = String(d.raw)
@@ -141,10 +142,19 @@ export default {
           key: it.item_id,
           id: it.item_id,
           raw,
-          score: d.score === null || d.score === undefined ? (it.scored === false ? '不计分' : '—') : String(d.score),
-          kind: d.state === 'na' ? 'na' : ''
+          score: d.state === 'skipped' ? '—' : (d.score === null || d.score === undefined ? (it.scored === false ? '不计分' : '—') : String(d.score)),
+          kind: d.state === 'na' ? 'na' : (d.state === 'skipped' ? 'skip' : ''),
+          hl: d.state === 'skipped',
+          no: this.schema.items.indexOf(it) + 1
         }
       })
+      // 有被跳过的题时，把它们提到最前面高亮，方便医生一眼核对跳转是否正确
+      if (base.some((x) => x.hl)) {
+        const skipped = base.filter((x) => x.hl)
+        const rest = base.filter((x) => !x.hl)
+        base.length = 0
+        base.push(...skipped, ...rest)
+      }
       // 计分规则留痕（CDR 的 global / sb 之类）
       const rules = (this.result.detail || [])
         .filter((x) => x.rule_id && !x.item_id)
@@ -174,11 +184,23 @@ export default {
       this.subject = getSubject(this.response.subject_uuid)
       uni.setNavigationBarTitle({ title: shortName(this.schema.name) })
 
+      // 草稿（FR-14）还没提交，结果页不出分：直接回到录入页继续填
+      if (this.response.status === 'draft') {
+        uni.redirectTo({
+          url: '/pages/form/form?subject=' + this.response.subject_uuid + '&form=' + this.response.form_id + (this.response.bundle ? '&bundle=' + this.response.bundle : '')
+        })
+        return
+      }
+
       const saved = getScoreByResponse(this.responseUuid)
       if (saved && saved.metrics) {
         this.result = saved
       } else {
         this.compute()
+      }
+      // 有「跳过（跳转规则）」的条目时默认展开明细，方便核对
+      if (this.result && (this.result.detail || []).some((d) => d.state === 'skipped')) {
+        this.showDetail = true
       }
       // CDR 合并卷：以受试者卷 / 知情者卷 / 医生评分卷三份实际归档的答卷为准
       if (this.cdrMode) {
@@ -333,6 +355,13 @@ export default {
 }
 .detail-row.na {
   background: #f7f8fa;
+}
+.detail-row.skip {
+  background: #f3f7f9;
+}
+.detail-row.skip .detail-raw,
+.detail-row.skip .detail-score {
+  color: var(--c-text-3);
 }
 .detail-row.rule {
   background: var(--c-primary-weak);

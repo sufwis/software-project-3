@@ -9,9 +9,25 @@
       <view class="head-tip">{{ respondentTip }}</view>
       <view class="head-prog">
         <view class="bar grow"><i :style="{ width: progress.percent + '%' }"></i></view>
-        <text class="head-prog-txt">第 {{ pageIndex + 1 }} / {{ pages.length }} 屏 · 已填 {{ progress.answered + progress.na }} / {{ progress.total }}</text>
+        <text class="head-prog-txt">第 {{ pageIndex + 1 }} / {{ pages.length }} 屏 · 已填 {{ progress.answered + progress.na }} / {{ progress.visible }}<text v-if="progress.skipped"> · 已跳过 {{ progress.skipped }} 题</text></text>
       </view>
       <view v-if="bundleTip" class="bundle-tip">{{ bundleTip }}</view>
+      <!-- FR-13：语音输入、外接按键一期只留入口（二期实现）；草稿自动保存状态也放这一行 -->
+      <view class="ext-row">
+        <view class="ext-btn" @click="placeholder('语音输入')"><text>语音输入</text><text class="ext-soon">二期</text></view>
+        <view class="ext-btn" @click="placeholder('外接按键')"><text>外接按键</text><text class="ext-soon">二期</text></view>
+        <text v-if="isDraft && savedText" class="autosave">草稿已自动保存 {{ savedText }}</text>
+      </view>
+    </view>
+
+    <!-- 漏项 / 数值超范围：提交时列在顶部，点一条跳到该题（FR-11） -->
+    <view v-if="showProblems && problems.length" class="miss-card">
+      <view class="miss-title">还有 {{ problems.length }} 题需要处理，点一条跳到该题：</view>
+      <view v-for="p in problems" :key="p.item_id" class="miss-row" @click="jumpTo(p.item_id)">
+        <text class="miss-no">第 {{ p.no }} 题</text>
+        <text class="miss-text">{{ p.text }}</text>
+        <text class="miss-why">{{ p.message }}</text>
+      </view>
     </view>
 
     <!-- 中部：按条目高度自动分屏，2–3 选项横排，一屏 2–5 题 -->
@@ -36,33 +52,25 @@
           </view>
         </view>
 
-        <!-- 数值题 -->
-        <view v-else-if="item.type === 'number'" class="num-wrap">
-          <input
-            class="num-input"
-            type="digit"
-            :value="valueOf(item)"
-            :placeholder="'请输入数字' + (item.timer_seconds ? '（限时 ' + item.timer_seconds + ' 秒）' : '')"
-            placeholder-class="ph"
-            @input="onNumber(item, $event)"
-          />
-          <view v-if="item.timer_seconds" class="timer" @click="toggleTimer(item)">
-            <text class="timer-txt" :class="{ red: timerLeft(item) <= 10 && timerRunning[item.item_id] }">
-              {{ timerRunning[item.item_id] ? fmt(timerLeft(item)) : '计时' }}
-            </text>
+        <!-- 数值 / 时间题：输入即校验，越界红字提示且不算已答（E2） -->
+        <view v-else-if="item.type === 'number' || item.type === 'time'" class="num-block">
+          <view class="num-wrap">
+            <input
+              class="num-input"
+              :type="item.type === 'number' ? 'digit' : 'text'"
+              :value="textOf(item)"
+              :placeholder="item.type === 'number' ? ('请输入数字' + (item.timer_seconds ? '（限时 ' + item.timer_seconds + ' 秒）' : '')) : '如 22:30'"
+              placeholder-class="ph"
+              @input="onNumber(item, $event)"
+            />
+            <view v-if="item.timer_seconds" class="timer" @click="toggleTimer(item)">
+              <text class="timer-txt" :class="{ red: timerLeft(item) <= 10 && timerRunning[item.item_id] }">
+                {{ timerRunning[item.item_id] ? fmt(timerLeft(item)) : '计时' }}
+              </text>
+            </view>
           </view>
-        </view>
-
-        <!-- 时间题（时:分） -->
-        <view v-else-if="item.type === 'time'" class="num-wrap">
-          <input
-            class="num-input"
-            type="text"
-            :value="valueOf(item)"
-            placeholder="如 22:30"
-            placeholder-class="ph"
-            @input="onNumber(item, $event)"
-          />
+          <view v-if="timerNote(item)" class="timer-note">{{ timerNote(item) }}</view>
+          <view v-if="errors[item.item_id]" class="err-tip">{{ errors[item.item_id] }}</view>
         </view>
 
         <!-- 描述类条目不参与计分，只记录 -->
@@ -73,7 +81,7 @@
             placeholder="记录访谈内容（不参与计分）"
             placeholder-class="ph"
             auto-height
-            @input="onNumber(item, $event)"
+            @input="onText(item, $event)"
           />
         </view>
 
@@ -86,6 +94,9 @@
         >
           <text>不适用（该题不适用于本受试者）</text>
         </view>
+
+        <!-- 跳转提示：被跳过的题记为 skipped（不是 NA、不计分），在题目下方说明 -->
+        <view v-if="skipHint(item)" class="skip-hint">{{ skipHint(item) }}</view>
       </view>
     </view>
 
@@ -108,7 +119,9 @@
 
 <script>
 import { getSubject, saveResponse, findResponse, uuid, nowISO } from '../../store/db.js'
-import { getSchema, RESPONDENT_LABEL, RESPONDENT_TIP, progressOf, toAnswerMap } from '../../lib/scoring.js'
+import { getSchema, RESPONDENT_LABEL, RESPONDENT_TIP, toAnswerMap } from '../../lib/scoring.js'
+import { applyFlow } from '../../lib/flow.js'
+import { validateNumber, validateTime } from '../../lib/validation.js'
 
 const CDR_NEXT = { cdr_patient: 'cdr_informant', cdr_informant: 'cdr_rating', cdr_rating: null }
 
@@ -130,12 +143,19 @@ export default {
       answers: {},
       pageIndex: 0,
       responseUuid: '',
+      status: 'draft', // draft：未完成的答卷（FR-14）；submitted：已提交
+      done: false, // 已提交后不再自动存草稿
+      savedAt: '',
       timerRunning: {},
-      timerLeftMap: {}
+      timerLeftMap: {},
+      timers: {}, // 限时题过程数据：{ item_id: { limit, started_at, spent, ended, ended_at, expired } }
+      texts: {}, // 数值 / 时间题的输入原文（校验不通过时仍要显示在输入框里）
+      errors: {}, // { item_id: 提示语 }
+      showProblems: false
     }
   },
   computed: {
-    /* 分屏：按条目“视觉高度权重”累积，避免一屏 4 题时尾题被底栏压住 */
+    /* 分屏：按条目“视觉高度权重”累积，避免一屏 4 题时尾题被底栏压住；被跳过的题不出现在屏里 */
     pages() {
       if (!this.schema) return [[]]
       const CAP = 560 // 可用高度约 646px，留 86px 余量吸收字体/机型差异
@@ -143,6 +163,7 @@ export default {
       let cur = []
       let w = 0
       this.schema.items.forEach((it) => {
+        if (this.stateOf(it) === 'skipped') return
         const iw = this.weightOf(it) + 12 // margin-bottom
         if (cur.length && w + iw > CAP + 1e-6) {
           out.push(cur)
@@ -164,13 +185,43 @@ export default {
       return this.pages.length
     },
     pageItems() {
-      return this.pages[this.pageIndex] || []
-    },
-    answerMap() {
-      return this.answers
+      return this.pages[this.pageIndex] || this.pages[this.pages.length - 1] || []
     },
     progress() {
-      return this.schema ? progressOf(this.schema, this.answers) : { total: 0, answered: 0, na: 0, percent: 0 }
+      const items = this.schema ? this.schema.items : []
+      let answered = 0
+      let na = 0
+      let skipped = 0
+      items.forEach((it) => {
+        const st = this.stateOf(it)
+        if (st === 'answered') answered++
+        else if (st === 'na') na++
+        else if (st === 'skipped') skipped++
+      })
+      const total = items.length
+      const visible = total - skipped
+      return {
+        total,
+        visible,
+        answered,
+        na,
+        skipped,
+        percent: visible ? Math.round(((answered + na) / visible) * 100) : 0
+      }
+    },
+    /* 提交前要处理的条目：必填未答 / 数值超范围（或时间格式不对） */
+    problems() {
+      if (!this.schema) return []
+      const out = []
+      this.schema.items.forEach((it, idx) => {
+        const err = this.errors[it.item_id]
+        if (err) {
+          out.push({ item_id: it.item_id, no: idx + 1, text: it.text, message: err })
+        } else if (it.required && this.stateOf(it) === 'unanswered') {
+          out.push({ item_id: it.item_id, no: idx + 1, text: it.text, message: '未作答' })
+        }
+      })
+      return out
     },
     respondentLabel() {
       if (!this.schema) return ''
@@ -194,6 +245,15 @@ export default {
     },
     isLastStep() {
       return this.bundle !== 'cdr' || this.formId === 'cdr_rating'
+    },
+    isDraft() {
+      return this.status === 'draft'
+    },
+    savedText() {
+      if (!this.savedAt) return ''
+      const d = new Date(this.savedAt)
+      if (isNaN(d.getTime())) return ''
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
     }
   },
   onLoad(query) {
@@ -204,15 +264,31 @@ export default {
     this.schema = getSchema(this.formId)
     uni.setNavigationBarTitle({ title: shortName(this.schema.name) })
 
-    // 继续填写：同一受试者 + 同一量表已有答卷则载入原答案
+    // 继续填写：同一受试者 + 同一量表已有答卷（草稿或已提交）则载入原答案与停留位置
     const exist = findResponse(this.subjectUuid, this.formId)
     if (exist) {
       this.responseUuid = exist.response_uuid
+      if (this.bundle === '' && exist.bundle) this.bundle = exist.bundle
       this.answers = toAnswerMap(exist.answers || [])
+      this.status = exist.status === 'draft' ? 'draft' : 'submitted'
+      this.timers = exist.timers || {}
+      this.savedAt = exist.updated_at || ''
+      // 旧数据若没按跳转规则标 skipped，这里补算一次
+      const flow = applyFlow(this.schema, this.answers)
+      if (flow.changed) this.answers = flow.answers
+      this.pageIndex = this.clampPage(exist.page_index || 0)
     } else {
       this.responseUuid = uuid()
       this.answers = {}
+      this.status = 'draft'
+      this.pageIndex = 0
     }
+  },
+  onHide() {
+    this.flushDraft()
+  },
+  onUnload() {
+    this.flushDraft()
   },
   methods: {
     /* 粗估一条题目渲染后的高度（px），用于分屏；误差由 CAP 留白吸收 */
@@ -230,6 +306,7 @@ export default {
       } else {
         h += 60
       }
+      if (item.timer_seconds) h += 22
       if (item.allow_na) h += 54
       return h
     },
@@ -251,6 +328,10 @@ export default {
       const a = this.answers[item.item_id]
       return a && a.value !== undefined && a.value !== null ? a.value : ''
     },
+    textOf(item) {
+      if (this.texts[item.item_id] !== undefined) return this.texts[item.item_id]
+      return this.valueOf(item)
+    },
     picked(item) {
       return this.stateOf(item) === 'answered' ? this.valueOf(item) : ''
     },
@@ -260,48 +341,112 @@ export default {
         [item.item_id]: { item_id: item.item_id, state, value: value === undefined ? null : value }
       }
     },
+    /* 改答案后按 goto 重算 skipped，并自动存草稿（FR-14） */
+    commit(item, state, value) {
+      this.setAnswer(item, state, value)
+      const flow = applyFlow(this.schema, this.answers)
+      if (flow.changed) this.answers = flow.answers
+      if (this.pageIndex > this.pages.length - 1) this.pageIndex = Math.max(0, this.pages.length - 1)
+      if (this.showProblems) this.showProblems = this.problems.length > 0
+      this.scheduleSave()
+    },
     pick(item, label) {
-      this.setAnswer(item, 'answered', label)
+      this.commit(item, 'answered', label)
     },
     onNumber(item, e) {
+      const raw = e.detail.value
+      this.texts = { ...this.texts, [item.item_id]: raw }
+      const v = item.type === 'time' ? validateTime(raw) : validateNumber(this.formId, item, raw)
+      const errs = { ...this.errors }
+      if (v.ok) delete errs[item.item_id]
+      else errs[item.item_id] = v.message
+      this.errors = errs
+      if (!v.ok || v.empty) this.commit(item, 'unanswered', null)
+      else this.commit(item, 'answered', v.value)
+    },
+    /* 描述类条目是自由文本，不做数值范围校验 */
+    onText(item, e) {
       const v = e.detail.value
-      if (v === '' || v === null || v === undefined) {
-        this.setAnswer(item, 'unanswered', null)
-      } else {
-        this.setAnswer(item, 'answered', v)
-      }
+      if (v === '' || v === null || v === undefined) this.commit(item, 'unanswered', null)
+      else this.commit(item, 'answered', v)
     },
     toggleNa(item) {
+      const errs = { ...this.errors }
+      delete errs[item.item_id]
+      this.errors = errs
+      const texts = { ...this.texts }
+      delete texts[item.item_id]
+      this.texts = texts
       if (this.stateOf(item) === 'na') {
-        this.setAnswer(item, 'unanswered', null)
+        this.commit(item, 'unanswered', null)
       } else {
         // NA 绝不存 0 分：value 置空，state 标 na
-        this.setAnswer(item, 'na', null)
+        this.commit(item, 'na', null)
       }
     },
+    /* 限时题：开始 / 手动停止都记过程数据；到 0 秒自动停止并提醒 */
     toggleTimer(item) {
       const id = item.item_id
+      const limit = item.timer_seconds
       if (this.timerRunning[id]) {
-        this.timerRunning = { ...this.timerRunning, [id]: false }
-        if (this._timerId) clearInterval(this._timerId)
+        this.stopTimer(item, 'manual')
+        this.scheduleSave()
         return
       }
+      // 同一时间只跑一个计时器
+      Object.keys(this.timerRunning).forEach((k) => {
+        if (this.timerRunning[k] && k !== id) {
+          const other = this.schema.items.find((x) => x.item_id === k)
+          if (other) this.stopTimer(other, 'manual')
+        }
+      })
       this.timerRunning = { ...this.timerRunning, [id]: true }
-      this.timerLeftMap = { ...this.timerLeftMap, [id]: item.timer_seconds }
-      clearInterval(this._timerId)
+      this.timerLeftMap = { ...this.timerLeftMap, [id]: limit }
+      this.timers = {
+        ...this.timers,
+        [id]: { limit, started_at: nowISO(), ended_at: '', spent: 0, ended: '', expired: false }
+      }
+      if (this._timerId) clearInterval(this._timerId)
       this._timerId = setInterval(() => {
         const left = (this.timerLeftMap[id] || 0) - 1
         this.timerLeftMap = { ...this.timerLeftMap, [id]: left }
+        const t = { ...(this.timers[id] || {}), limit, spent: Math.max(0, limit - left) }
+        this.timers = { ...this.timers, [id]: t }
         if (left <= 0) {
           clearInterval(this._timerId)
+          this._timerId = null
           this.timerRunning = { ...this.timerRunning, [id]: false }
-          uni.showToast({ title: '时间到', icon: 'none' })
+          this.timers = { ...this.timers, [id]: { ...t, expired: true, ended: 'expired', ended_at: nowISO() } }
+          uni.showToast({ title: '时间到，已自动停止计时', icon: 'none' })
+          this.scheduleSave()
         }
       }, 1000)
+      this.scheduleSave()
+    },
+    stopTimer(item, ended) {
+      const id = item.item_id
+      const limit = item.timer_seconds
+      const left = this.timerLeftMap[id] === undefined ? limit : this.timerLeftMap[id]
+      if (this._timerId) {
+        clearInterval(this._timerId)
+        this._timerId = null
+      }
+      this.timerRunning = { ...this.timerRunning, [id]: false }
+      const prev = this.timers[id] || {}
+      this.timers = {
+        ...this.timers,
+        [id]: { ...prev, limit, spent: Math.max(0, limit - left), ended: ended || 'manual', ended_at: nowISO(), expired: false }
+      }
     },
     timerLeft(item) {
       const v = this.timerLeftMap[item.item_id]
       return v === undefined ? item.timer_seconds : v
+    },
+    timerNote(item) {
+      const t = this.timers[item.item_id]
+      if (!t) return ''
+      if (!t.ended) return '计时中…'
+      return '用时 ' + t.spent + ' 秒（' + (t.ended === 'expired' ? '到时自动停止' : '手动停止') + '，已记录过程数据）'
     },
     fmt(sec) {
       const s = Math.max(0, sec)
@@ -309,27 +454,61 @@ export default {
       const r = s % 60
       return m + ':' + String(r).padStart(2, '0')
     },
+    /* 跳转规则说明（FR-6 / FR-7）：只对带 goto 的题生效 */
+    skipHint(item) {
+      if (!this.schema || !item.goto) return ''
+      const a = this.answers[item.item_id]
+      if (!a || a.state !== 'answered') return ''
+      const rule = (item.goto || []).find((g) => g.when === a.value)
+      if (!rule) return ''
+      const items = this.schema.items
+      const from = items.findIndex((x) => x.item_id === item.item_id)
+      const to = items.findIndex((x) => x.item_id === rule.to)
+      if (to <= from + 1) return ''
+      const start = from + 2
+      const end = to
+      const range = start === end ? '第 ' + start + ' 题' : '第 ' + start + '–' + end + ' 题'
+      return '按跳转规则：答「' + a.value + '」，跳过' + range + '（记为 skipped，不计分）'
+    },
+    clampPage(i) {
+      const n = this.pages.length
+      const v = Number(i) || 0
+      if (v < 0) return 0
+      if (v > n - 1) return Math.max(0, n - 1)
+      return v
+    },
+    jumpTo(itemId) {
+      const target = this.pages.findIndex((pg) => pg.some((it) => it.item_id === itemId))
+      this.pageIndex = target < 0 ? 0 : target
+      uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+    },
     prevPage() {
       if (this.pageIndex > 0) {
         this.pageIndex--
         uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+        this.scheduleSave()
       }
     },
     nextPage() {
-      // 本屏必填项校验（E1 拦截）
-      const missing = this.pageItems.filter((it) => it.required && this.stateOf(it) === 'unanswered')
-      if (missing.length) {
-        uni.showToast({ title: '本屏还有 ' + missing.length + ' 题未作答', icon: 'none' })
+      // 本屏校验（E1 / E2）：必填未答、数值超范围都不能过
+      const bad = this.pageItems.filter((it) => this.errors[it.item_id] || (it.required && this.stateOf(it) === 'unanswered'))
+      if (bad.length) {
+        uni.showToast({ title: '本屏还有 ' + bad.length + ' 题需要处理', icon: 'none' })
         return
       }
       if (this.pageIndex < this.totalPages - 1) {
         this.pageIndex++
         uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+        this.scheduleSave()
       }
     },
-    doSave() {
+    placeholder(name) {
+      uni.showToast({ title: name + '为二期功能，一期仅保留入口', icon: 'none' })
+    },
+    /* ------- 草稿自动保存（FR-14）：status=draft，之后从列表/档案点进来继续填 ------- */
+    buildRecord(status) {
       const answerArray = Object.keys(this.answers).map((k) => this.answers[k])
-      const record = {
+      return {
         response_uuid: this.responseUuid,
         subject_uuid: this.subjectUuid,
         form_id: this.formId,
@@ -337,29 +516,78 @@ export default {
         scoring_version: this.schema.scoring ? this.schema.scoring.version : this.schema.version,
         respondent_type: this.schema.respondent_type,
         answers: answerArray,
-        status: 'submitted',
+        timers: this.timers,
+        bundle: this.bundle || '',
+        status,
+        page_index: this.pageIndex,
         updated_at: nowISO()
       }
-      saveResponse(record)
-      return record
+    },
+    scheduleSave() {
+      // 只有草稿（未提交）才自动存；已提交的答卷点「修改作答」进来，改完点提交才落库
+      if (this.done || this.status !== 'draft') return
+      if (this._saveTimer) clearTimeout(this._saveTimer)
+      this._saveTimer = setTimeout(() => {
+        this._saveTimer = null
+        this.saveDraft()
+      }, 400)
+    },
+    saveDraft() {
+      if (this.done || this.status !== 'draft') return
+      // 空白卷不落库，避免列表里出现一条什么都没填的草稿
+      const hasAny = Object.keys(this.answers).some((k) => {
+        const a = this.answers[k]
+        return a && a.state && a.state !== 'skipped' && a.state !== 'unanswered'
+      })
+      const hasTimer = Object.keys(this.timers).length > 0
+      if (!hasAny && !hasTimer && this.status === 'draft') return
+      const rec = this.buildRecord(this.status)
+      saveResponse(rec)
+      this.savedAt = rec.updated_at
+    },
+    flushDraft() {
+      if (this.done) return
+      if (this._saveTimer) {
+        clearTimeout(this._saveTimer)
+        this._saveTimer = null
+      }
+      // 离开页面时把正在跑的计时器停掉并记下已用时
+      Object.keys(this.timerRunning).forEach((k) => {
+        if (this.timerRunning[k]) {
+          const it = this.schema.items.find((x) => x.item_id === k)
+          if (it) this.stopTimer(it, 'manual')
+        }
+      })
+      this.saveDraft()
     },
     submit() {
-      if (this._timerId) clearInterval(this._timerId)
-      const missingAll = this.schema.items.filter((it) => it.required && this.stateOf(it) === 'unanswered')
-      if (missingAll.length) {
-        // 跳到第一个漏项所在屏
-        const firstId = missingAll[0].item_id
-        const target = this.pages.findIndex((pg) => pg.some((it) => it.item_id === firstId))
-        this.pageIndex = target < 0 ? 0 : target
-        const no = this.schema.items.findIndex((it) => it.item_id === firstId) + 1
+      if (this._saveTimer) {
+        clearTimeout(this._saveTimer)
+        this._saveTimer = null
+      }
+      const probs = this.problems
+      if (probs.length) {
+        this.showProblems = true
+        this.jumpTo(probs[0].item_id)
         uni.showModal({
-          title: '还有必填项未作答',
-          content: '共 ' + missingAll.length + ' 题未答，已跳到第 ' + no + ' 题所在屏。',
+          title: '还有 ' + probs.length + ' 题需要处理',
+          content: '已在页面顶部列出未完成条目（未答 / 数值超范围），点其中一条可直接定位到该题。',
           showCancel: false
         })
         return
       }
-      const rec = this.doSave()
+      this.showProblems = false
+      // 停掉正在跑的计时器并记下用时
+      Object.keys(this.timerRunning).forEach((k) => {
+        if (this.timerRunning[k]) {
+          const it = this.schema.items.find((x) => x.item_id === k)
+          if (it) this.stopTimer(it, 'manual')
+        }
+      })
+      this.status = 'submitted'
+      const rec = this.buildRecord('submitted')
+      saveResponse(rec)
+      this.done = true
 
       // CDR 三卷连做
       if (this.bundle === 'cdr' && CDR_NEXT[this.formId]) {
@@ -408,7 +636,7 @@ export default {
 .head-prog-txt {
   font-size: 13px;
   color: var(--c-text-3);
-  width: 190px;
+  width: 210px;
   text-align: right;
 }
 .bundle-tip {
@@ -418,6 +646,76 @@ export default {
   background: var(--c-primary-weak);
   border-radius: 6px;
   padding: 6px 8px;
+}
+.ext-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ext-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px dashed var(--c-line-strong);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--c-text-2);
+  background: #fafbfc;
+}
+.ext-soon {
+  font-size: 11px;
+  color: var(--c-text-3);
+  background: #eef0f3;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.autosave {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--c-ok);
+}
+
+.miss-card {
+  margin: 10px 14px 0;
+  background: var(--c-danger-bg);
+  border: 1px solid #f0c9c3;
+  border-radius: 12px;
+  padding: 12px;
+}
+.miss-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-danger);
+  margin-bottom: 8px;
+}
+.miss-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 0;
+  border-top: 1px dashed #edc7c1;
+}
+.miss-no {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-danger);
+  flex-shrink: 0;
+}
+.miss-text {
+  flex: 1;
+  font-size: 14px;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miss-why {
+  font-size: 13px;
+  color: var(--c-danger);
+  flex-shrink: 0;
 }
 
 .items {
@@ -502,6 +800,17 @@ export default {
   padding: 0 14px;
   font-size: 19px;
 }
+.err-tip {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--c-danger);
+  line-height: 1.5;
+}
+.timer-note {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--c-text-3);
+}
 .timer {
   width: 92px;
   height: 52px;
@@ -553,6 +862,15 @@ export default {
 .na-btn.on text {
   color: #4c545d;
   font-weight: 600;
+}
+.skip-hint {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--c-primary);
+  background: var(--c-primary-weak);
+  border-radius: 8px;
+  padding: 7px 9px;
 }
 .ph {
   color: var(--c-text-3);

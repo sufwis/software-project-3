@@ -22,13 +22,15 @@
             <text class="form-name">{{ f.name }}</text>
             <text class="tag" v-if="f.has_na">含不适用</text>
             <text class="tag warn" v-if="f.has_timer">限时</text>
+            <text class="tag warn" v-if="draftMap[f.form_id]">草稿</text>
           </view>
           <view class="t-xs form-meta">
             {{ f.item_count }} 题 · 配置 v{{ f.version }}
-            <text v-if="doneMap[f.form_id]"> · 已完成 <text class="done">{{ doneMap[f.form_id] }}</text></text>
+            <text v-if="draftMap[f.form_id]"> · 有未完成的草稿，点开继续填</text>
+            <text v-else-if="doneMap[f.form_id]"> · 已完成 <text class="done">{{ doneMap[f.form_id] }}</text></text>
           </view>
         </view>
-        <text class="arrow">{{ doneMap[f.form_id] ? '继续' : '开始' }} ›</text>
+        <text class="arrow">{{ draftMap[f.form_id] ? '续填' : (doneMap[f.form_id] ? '继续' : '开始') }} ›</text>
       </view>
     </view>
 
@@ -76,6 +78,8 @@ export default {
     doneMap() {
       const map = {}
       this.responses.forEach((r) => {
+        // 草稿不算已完成（FR-14），只有提交过的才显示分数
+        if (r.status === 'draft') return
         try {
           const s = getScoreByResponse(r.response_uuid)
           let text = '访谈记录'
@@ -88,6 +92,18 @@ export default {
         } catch (e) {
           map[r.form_id] = '已填'
         }
+      })
+      return map
+    },
+    // 草稿（FR-14）：同一受试者 + 同一量表存在 status=draft 的答卷，列表上标「草稿」
+    draftMap() {
+      const map = {}
+      const CDR = ['cdr_patient', 'cdr_informant', 'cdr_rating']
+      this.responses.forEach((r) => {
+        if (r.status !== 'draft') return
+        if (r.form_id === 'cdr_rating') map['cdr_rating'] = true
+        else if (CDR.indexOf(r.form_id) >= 0) map['cdr_rating'] = true
+        else map[r.form_id] = true
       })
       return map
     }

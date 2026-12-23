@@ -58,7 +58,7 @@
     <view class="card">
       <view class="row between">
         <text class="card-title">答卷记录</text>
-        <text class="t-xs">{{ responses.length }} 份</text>
+        <text class="t-xs">{{ submittedCount }} 份<text v-if="draftCount"> · {{ draftCount }} 份草稿</text></text>
       </view>
 
       <view v-if="!responses.length" class="empty">
@@ -69,7 +69,8 @@
         v-for="r in responses"
         :key="r.response_uuid"
         class="resp"
-        @click="openResult(r.response_uuid)"
+        :class="{ draft: r.status === 'draft' }"
+        @click="openRecord(r)"
       >
         <view class="row between">
           <text class="resp-name">{{ formName(r.form_id) }}</text>
@@ -77,7 +78,7 @@
         </view>
         <view class="row between resp-foot">
           <text class="t-sm">{{ respondentText(r.form_id) }}</text>
-          <text class="resp-score">{{ scoreText(r) }}</text>
+          <text class="resp-score" :class="{ 'resp-score-draft': r.status === 'draft' }">{{ scoreText(r) }}</text>
         </view>
       </view>
     </view>
@@ -100,6 +101,14 @@ export default {
       subject: null,
       responses: [],
       levels: ['文盲', '小学', '中学', '大学']
+    }
+  },
+  computed: {
+    submittedCount() {
+      return this.responses.filter((r) => r.status !== 'draft').length
+    },
+    draftCount() {
+      return this.responses.filter((r) => r.status === 'draft').length
     }
   },
   onLoad(query) {
@@ -160,6 +169,8 @@ export default {
     },
     // 列表里显示分数：优先后端/本地已存的 score，没有再即时算一遍（演示期不落库也能看）
     scoreText(r) {
+      // 草稿（FR-14）：未提交的答卷不出分数，提示继续填写
+      if (r.status === 'draft') return '草稿 · 点击继续填写'
       const saved = getScoreByResponse(r.response_uuid)
       if (saved && saved.metrics) return metricsText(saved)
       try {
@@ -171,8 +182,13 @@ export default {
         return '—'
       }
     },
-    openResult(id) {
-      uni.navigateTo({ url: '/pages/result/result?response=' + id })
+    // 草稿点击回到录入页续填（FR-14 断点续录），已提交点击看结果
+    openRecord(r) {
+      if (r.status === 'draft') {
+        uni.navigateTo({ url: '/pages/form/form?subject=' + this.uuidVal + '&form=' + r.form_id + (r.bundle ? '&bundle=' + r.bundle : '') })
+        return
+      }
+      uni.navigateTo({ url: '/pages/result/result?response=' + r.response_uuid })
     },
     goSelect() {
       this.persist()
@@ -255,5 +271,13 @@ export default {
   font-size: 17px;
   font-weight: 600;
   color: var(--c-primary);
+}
+.resp.draft {
+  background: #fafbfc;
+}
+.resp-score-draft {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-warn);
 }
 </style>
