@@ -6,7 +6,7 @@
 
     cd 算法
     node tools/validate-all.js   # 23 份配置 E3 校验
-    node test/scoring.test.js    # 8 个测试文件、35 组用例（逐个运行，见 package.json 的 test 脚本）
+    node 单元测试/scoring.test.js    # 8 个测试文件、35 组用例（逐个运行，见 package.json 的 test 脚本）
     node tools/e2e-demo.js       # 端到端：建档 -> 录入 -> 计分 -> SQLite -> 回读
     node tools/make-examples.js  # 重生成六表计分结果样例 examples/
     node tools/build-schemas-js.js   # 改 schemas/*.json 后重新内联 integration/schemas.js
@@ -31,9 +31,9 @@
         sql/backend-score-v0.3.mysql.sql   后端 MySQL score 表增量
         README.md         前端/后端接入说明
       examples/         六表计分结果样例（scd_q9/mmse/moca_b/faq/psqi/cdr.json）
-      test/             8 个测试文件、35 组用例
+      单元测试/             8 个测试文件、35 组用例
       tools/            validate-all / demo / e2e-demo / make-examples / build-schemas-js / build-phase2-schemas
-      docs/             01-11 文档（见下）
+      docs/             01-12 文档（见下）
       README.md   package.json   算法周记.md
 
 ## 3. 文档索引（docs/）
@@ -51,14 +51,15 @@
 | 09-六表计分结果样例.md | examples 六个样例的输入与期望结果 |
 | 10-二期量表接入清单.md | 二期 15 表清单、引擎扩展原语、暂定口径 |
 | 11-最终冻结与质量说明.md | 第 5-8 周完成对照、35 组测试、冻结政策 |
+| 12-代码结构说明.md | 算法目录代码结构、模块职责、数据流与扩展指引 |
 
 ## 4. 本期新增（12/23）
 
-- **后端 scores 表落库映射**：integration/index.js 的 toBackendScore + integration/sql/backend-score-v0.3.mysql.sql + docs/08 + test/backend-mapping.test.js（3 组）；
-- **六表计分结果样例**：examples/*.json + tools/make-examples.js + docs/09 + test/examples.test.js（2 组）；
-- **边界回归**：test/boundary.test.js（3 组：PSQI 各成分边界、FAQ NA/分档、MMSE 教育边界）；
-- **scoring_version 可追溯**：integration/history.js + test/versioning.test.js（2 组：旧分数保留、重算追加、版本轨迹、CDR case_key 分组）；
-- **二期量表 15 份**：gds、hamd、hama、ess、rbdsq、ecog、adas_cog、logic_memory、vft、stt、mes、bnt、avlt_h、npi、handedness；引擎新增 product 原语、cutoff.by=age_years、edinburgh.index 插件；test/phase2.test.js（7 组）；docs/10；
+- **后端 scores 表落库映射**：integration/index.js 的 toBackendScore + integration/sql/backend-score-v0.3.mysql.sql + docs/08 + 单元测试/backend-mapping.test.js（3 组）；
+- **六表计分结果样例**：examples/*.json + tools/make-examples.js + docs/09 + 单元测试/examples.test.js（2 组）；
+- **边界回归**：单元测试/boundary.test.js（3 组：PSQI 各成分边界、FAQ NA/分档、MMSE 教育边界）；
+- **scoring_version 可追溯**：integration/history.js + 单元测试/versioning.test.js（2 组：旧分数保留、重算追加、版本轨迹、CDR case_key 分组）；
+- **二期量表 15 份**：gds、hamd、hama、ess、rbdsq、ecog、adas_cog、logic_memory、vft、stt、mes、bnt、avlt_h、npi、handedness；引擎新增 product 原语、cutoff.by=age_years、edinburgh.index 插件；单元测试/phase2.test.js（7 组）；docs/10；
 - **冻结**：v1.0.0，23 份配置、35 组测试全通过；docs/11 记录冻结政策。
 
 ## 5. 设计要点（不变）

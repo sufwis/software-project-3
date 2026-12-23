@@ -48,5 +48,5 @@
 
 ## 6. 验收自测
 
-- node test/backend-mapping.test.js：验证 toBackendScore 输出 v0.2 七字段 + v0.3 增量、CDR 三卷 responseUuid 取评分卷、metrics 两条指标；
+- node 单元测试/backend-mapping.test.js：验证 toBackendScore 输出 v0.2 七字段 + v0.3 增量、CDR 三卷 responseUuid 取评分卷、metrics 两条指标；
 - 六表样例见 examples/*.json 与 docs/09。
