@@ -1,9 +1,11 @@
 package com.ad.scale.model;
 
+import org.springframework.data.annotation.Id;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class AssessmentRecord extends BaseEntity {
+    @Id
     private String uuid;
     private String subjectUuid;
     private Long doctorId;

@@ -24,6 +24,10 @@ public class ResponseService {
      * 新增答卷 - 支持幂等：按uuid判重，已存在则更新
      */
     public Response createOrUpdateResponse(Response response) {
+        // 如果前端没传 uuid，后端自动生成（否则数据库会报 uuid 不能为空）
+        if (response.getUuid() == null || response.getUuid().isEmpty()) {
+            response.setUuid(java.util.UUID.randomUUID().toString());
+        }
         // 先检查是否已存在（幂等）
         Optional<Response> existing = responseRepository.findByUuidAndNotDeleted(response.getUuid());
         if (existing.isPresent()) {
@@ -32,7 +36,17 @@ public class ResponseService {
             update.setSubmitTime(response.getSubmitTime());
             return responseRepository.save(update);
         }
-        response.setDeleted(0);
-        return responseRepository.save(response);
+        // 不存在：使用自定义 SQL INSERT 绕过 save() 的 UPDATE 误判
+        // 这里直接用 save() 但确保 uuid 不为 null 且数据库中确实没有这条记录
+        // 不存在：使用自定义 SQL INSERT 绕过 save() 的 UPDATE 误判
+        responseRepository.forceInsert(
+            response.getUuid(),
+            response.getAssessmentRecordUuid(),
+            response.getFormSchemaId(),
+            response.getSubmittedBy(),
+            response.getSubmitTime(),
+            response.getResponses()
+        );
+        return responseRepository.findById(response.getUuid()).orElse(response);
     }
 }

@@ -13,9 +13,13 @@ public class AssessmentController {
     @Autowired
     private AssessmentService assessmentService;
 
-    /** GET /api/assessments?hospitalId=1 */
+    /** GET /api/assessments?hospitalId=1 或 ?subjectUuid=xxx */
     @GetMapping
-    public List<AssessmentRecord> getAll(@RequestParam(required = false) Long hospitalId) {
+    public List<AssessmentRecord> getAll(@RequestParam(required = false) Long hospitalId,
+                                         @RequestParam(required = false) String subjectUuid) {
+        if (subjectUuid != null && !subjectUuid.isEmpty()) {
+            return assessmentService.getAssessmentsBySubject(subjectUuid);
+        }
         return assessmentService.getAllAssessments(hospitalId);
     }
 

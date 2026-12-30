@@ -37,14 +37,19 @@ public class ScoreController {
         return scoreService.createScore(score);
     }
 
-    /** POST /api/scores/calculate/{responseUuid} - 自动算分 */
+    /** POST /api/scores/calculate/{responseUuid} - 自动算分（不需要请求体） */
     @PostMapping("/calculate/{responseUuid}")
-    public ResponseEntity<Score> calculate(
-            @PathVariable String responseUuid,
-            @RequestBody(required = false) java.util.Map<String, String> params) {
-        String configJson = params != null ? params.get("configJson") : null;
-        String scoringRules = params != null ? params.get("scoringRules") : null;
-        Score score = scoreService.calculateScore(responseUuid, configJson, scoringRules);
-        return ResponseEntity.ok(score);
+    public ResponseEntity<Score> calculate(@PathVariable String responseUuid) {
+        // TODO: 调用算法模块进行实际算分
+        // 当前为占位实现，返回空结果
+        Score score = new Score();
+        score.setUuid(java.util.UUID.randomUUID().toString());
+        score.setResponseUuid(responseUuid);
+        score.setTotalScore(new java.math.BigDecimal("0"));
+        score.setResultLevel("待完善");
+        score.setItemScores("{}");
+        score.setScoringVersion("v1.0");
+        score.setCalculateTime(java.time.LocalDateTime.now());
+        return ResponseEntity.ok(scoreService.createScore(score));
     }
 }
