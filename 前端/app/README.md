@@ -27,9 +27,9 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 ├─ src
 │  ├─ pages.json              七页路由
 │  ├─ App.vue                 启动时播种演示数据
-│  ├─ store/db.js             本地存储层（新增/查询/软删/导出/合并）
+│  ├─ store/db.js             本地存储层（新增/查询/软删/医院代号/导出/导入合并与冲突确认）
 │  ├─ lib/scoring.js          计分门面（页面只跟它打交道）
-│  ├─ lib/scoring/            算法组引擎原样拷贝，未改一行
+│  ├─ lib/scoring/            算法组引擎原样拷贝 v1.0.0（23 份配置，未改一行）
 │  ├─ lib/flow.js             跳转规则（goto → 跳过题记 skipped / 恢复）
 │  ├─ lib/validation.js       数值范围与时间格式校验（schema 无 min/max，前端补充）
 │  ├─ styles/common.css       设计变量与大按钮、卡片、标签等公共样式
@@ -42,7 +42,7 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 │     ├─ transfer/transfer.vue⑥ 导入导出
 │     └─ stats/stats.vue      ⑦ 查询与统计
 ├─ shots/                     逐页运行截图（780×1688 的 2 倍图）
-├─ 原型App截图.pdf            十一张截图的拼版，便于直接发给组里看
+├─ 原型App截图.pdf            18 张截图的拼版（3 页），便于直接发给组里看
 ├─ preview.mjs                本地静态伺服 dist（截图用，不参与构建）
 ├─ shot2.html                 截图辅助页，?scene=home|form_mmse|result_cdr…
 └─ shoot.sh                   批量截图：bash shoot.sh home form_mmse
@@ -64,8 +64,10 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 
 ## 已经做完的
 
-- **配置驱动**：录入页不写死任何一张量表。全部题目来自 `算法/` 的 8 份配置
-  （SCD-Q9、PSQI、FAQ、MMSE、MoCA-B、CDR 三卷），加一张量表只需往配置里加一份 JSON。
+- **配置驱动**：录入页不写死任何一张量表。全部题目来自 `算法/` 的 23 份配置（v1.0.0），
+  选择页已接一期的 6 张量表（SCD-Q9、PSQI、FAQ、MMSE、MoCA-B、CDR 三卷），
+  二期 15 张配置（GDS、HAMD、HAMA、ESS、RBDSQ、Ecog、ADAS-Cog、逻辑记忆、VFT、STT、MES、
+  BNT、AVLT-H、NPI、利手问卷）已随引擎同步进包里，加一张量表只需在 `FORM_ORDER` 里加入 form_id。
 - **录入页**：一屏按题目高度自动分屏（不是死板的每屏 N 题），选项做成大按钮，
   「不适用」是独立灰按钮且不计 0 分，必填未答拦在提交前并跳到那一屏。
 - **草稿与断点续录**（FR-14）：答题自动保存为草稿（400ms 防抖，停止输入才写库），
@@ -80,12 +82,18 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 - **语音与外接按键入口**（FR-13）：录入页头部保留两个按钮，点击提示「二期功能，一期仅保留入口」。
 - **CDR 三卷连做**：从选择量表进去是「受试者访谈卷 → 知情者访谈卷 → 医生六域评分卷」，
   卷头有「第 n 卷 / 共 3 卷」提示，第三卷提交后按规则算 global CDR 与 CDR-SB。
-- **计分**：直接调算法组的引擎。MMSE 按教育年限分档、MoCA-B 按教育程度分档，
-  结果页同时给分数、参考节点、是否提示异常，以及命中/回退的规则留痕。
+- **计分**：直接调算法组的引擎（v1.0.0）。MMSE 按教育年限分档、MoCA-B 按教育程度分档，
+  结果页同时给分数、参考节点、是否提示异常，以及命中/回退的规则留痕；
+  计分时把答卷真实的 `response_uuid` 传进去，算出来的 `inputs` 与 upsert 的计分记录一一对应。
 - **本地存储**：受试者、答卷、计分结果分开存，删除是打标记不是物理删；
   重复提交同一份卷子覆盖原记录，不会越攒越多。
-- **导入导出**：导出一份 JSON（含受试者、答卷、计分），按 uuid 判重合并，
-  内容冲突只提示不静默覆盖——对应数据约定里的 E4/E5。
+- **导入导出**（FR-23/FR-24，对齐《数据与接口约定》v0.2）：导出文件是单一 JSON，顶层带医院代号
+  `site` 与导出时间 `exported_at`，`data` 内是 `subjects / responses / scores` 三个数组（含软删标记），
+  文件名带医院代号与日期；「导入导出」页可修改本机医院代号（同时影响受试者编号前缀与导出 site）。
+  导入时先做格式校验（schema 不对整文件拒绝并给出错误行号），再按 uuid 判重：本地没有的新增，
+  内容一致跳过，不一致列为冲突；冲突不静默覆盖，逐条列在页面上，默认预选 `updated_at` 较新的一方，
+  可以逐条改选「保留本地 / 采用导入」，点「确认合并」后才写入本机（预选也会生效）。
+  第 5 周以前的旧格式（无 `data` 包裹、无 `site` 的平铺文件）仍可导入，受试者站点按本机代号补上。
 - **查询与统计**：按量表/时间/受试者筛选，看各量表填写份数与分数分布，导出 CSV。
 
 ## 还没做的
@@ -93,9 +101,10 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 - 图片题：8 份配置里目前没有 `image` 类型条目（MMSE 画五边形、CDR 画钟都是「正确/错误」单选），
   等算法组补了带图配置，页面再按占位尺寸显示并支持点击放大（对应测试 TC-02-05/06）。
 - 语音输入与外接按键：只在录入页留了入口按钮，未接语音识别与实体键映射（FR-13 标 S，二期）。
-- 与后端联调：目前只读写本机存储，没有接 `后端/` 的接口（后端 Token 校验与导入导出接口尚未就绪，
-  一期口径是单机离线，联调排第 6 周）。
-- 导入冲突逐条确认（FR-24）：现在只列出「发现 N 条冲突」并保留本地版本，尚未做成一条一条选。
+- 与后端联调：目前只读写本机存储，没有接 `后端/` 的接口（截至 12/30 后端仍停在 12-09 的基线：
+  Token 强制校验、医院隔离、导入导出接口都还没做，`ScoreService` 仍是占位返回 0 分；本周先完成
+  前端侧 FR-23/24 与回归，等后端接口就绪再接）。
+- 二期 15 张量表：配置与引擎已在包里（23 份），界面暂只列出一期 6 张；等排期再接进选择页/统计页。
 - 登录与权限：原型阶段没有账号体系，符合一期「单机」的口径。
 
 ## 新增的截图场景（第 5 周）
@@ -110,3 +119,30 @@ npm run build:app    # 打包 App 资源（再用 HBuilderX 云打包成 APK）
 | `form_draft` | 草稿：头部「草稿已自动保存 15:11」、已填 2 / 21、回填上次选项 |
 | `subject_draft` | 档案页：标题「1 份 · 1 份草稿」，草稿行显示「草稿 · 点击继续填写」 |
 | `result_skip` | 结果页：明细自动展开，被跳过的题标「已跳过（跳转规则）」 |
+
+## 第 6 周的改动与回归
+
+数据类型：算法组 v1.0.0 引擎（`算法/src/*` 与 `算法/integration/schemas.js`）已同步进
+`src/lib/scoring/`，23 份配置 `validateSchema` 全部通过；一期 6 张量表行为不变。
+
+| 改动 | 位置 |
+| --- | --- |
+| 导出 JSON 顶层 `site`/`exported_at`，数据放 `data{subjects,responses,scores}`；可读旧平铺格式 | `src/store/db.js` `exportBundle/readBundleData` |
+| 冲突逐条确认：`mergeBundle` 不再自动覆盖，返回冲突双方（local/incoming、双方 updated_at、推荐较新方）；`applyConflictChoices` 按用户选择写入 | `src/store/db.js` |
+| 医院代号设置（默认 AD，可改，1–12 位字母数字/下划线/横线），受试者编号按 site 前缀生成，新导入受试者带其来源 site | `src/pages/transfer/transfer.vue`、`db.js`、`index.vue` |
+| 导入页逐条冲突卡片（保留本地 / 采用导入，预选较新），确认后显示采用/保留条数 | `src/pages/transfer/transfer.vue` |
+| 计分传入真实 response_uuid（`inputs` 与计分记录的 `response_uuid` 对齐） | `lib/scoring.js`、`App.vue`、`result.vue` |
+
+回归记录（headless Edge + CDP 真机点选，2026-12-30，H5 构建 5199 端口）：
+
+- TC-01-05 / TC-06-02 断点续录：MMSE 录满第 1 屏（4 题）→「下一屏」→ 第 2 屏录 4 题，草稿落库 `page_index=1`、`answers=8`；
+  刷新页面后仍回到第 2 / 8 屏且 4 个选项回填；退回首页再进入同样停在第 2 / 8 屏、已填 8 / 30、显示「草稿已自动保存」。
+- TC-03-07 跳题回退：CDR 知情者卷翻到 b4_1「他/她仍在工作吗？」选「是」→ b4_2 被记为 `skipped`（页面出跳转提示，
+  草稿含 `b4_1=是`、`b4_2 state=skipped`）；改回「否」→ 跳过提示消失、恢复的 b4_2 已从答案里移除。
+- FR-23 导出结构：`exportBundle()` 顶层键 `schema, schema_version, site, exported_at, device, data`，
+  `data` 下 3 受试者 / 5 答卷 / 3 计分；修改医院代号后导出 `site` 变化、受试者编号用新前缀。
+- FR-24 冲突逐条确认：导入一份把「张建国」改名、改一份 SCD 答卷、并新增一名 site=SH01 受试者的文件 →
+  列出 2 条冲突（默认按较新导入预选）；第一条改点「保留本地」、第二条保留「采用导入」→ 点确认合并 →
+  本机张建国名字未变、SCD 第 1 题改为导入值、新受试者已加入（site=SH01）。
+- 新截图：`shots/transfer.png`（医院代号入口 + 导出说明）与 `shots/transfer_conflict.png`
+  （导入后的逐条冲突确认卡片，CDP 实测时截取）。截图共 18 张，PDF 拼版 3 页。

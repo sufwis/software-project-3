@@ -8,7 +8,7 @@ export default {
     ensureSeeded()
     seedSampleResponses((rec, subject) => {
       try {
-        const res = score(rec.form_id, rec.answers, subject)
+        const res = score(rec.form_id, rec.answers, subject, rec.response_uuid)
         saveScore({ ...res, subject_uuid: subject.uuid, response_uuid: rec.response_uuid })
       } catch (e) {
         // 演示数据算不出来也不影响启动

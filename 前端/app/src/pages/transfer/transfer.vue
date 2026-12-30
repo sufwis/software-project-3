@@ -17,6 +17,10 @@
         </view>
       </view>
       <view class="divider"></view>
+      <view class="field" @click="editSite">
+        <text class="k">医院代号</text>
+        <text class="v t-sm">{{ meta.site || 'AD' }}<text class="edit-link"> 修改</text></text>
+      </view>
       <view class="field">
         <text class="k">上次导出</text>
         <text class="v t-sm">{{ meta.last_export_at ? fmtTime(meta.last_export_at) : '从未导出' }}</text>
@@ -31,7 +35,7 @@
     <view class="card">
       <view class="card-title">导出</view>
       <view class="desc">
-        导出为一个 JSON 文件，包含受试者、答卷与计分结果。文件名带日期，可直接发给汇总人合并。
+        导出为一个 JSON 文件：顶层带医院代号 site 与导出时间 exported_at，data 内是受试者、答卷与计分三个数组。文件名带医院代号和日期，可直接发给汇总人合并。
       </view>
       <button class="btn primary block mt" @click="doExport">导出全部数据</button>
       <view v-if="lastFile" class="file-info">
@@ -45,7 +49,7 @@
     <view class="card">
       <view class="card-title">导入合并</view>
       <view class="desc">
-        选择别人发来的导出文件。同一条记录按 uuid 判重：本地没有就新增，本地有但内容不同会列成冲突，不会静默覆盖。
+        选择别人发来的导出文件。按 uuid 判重：本地没有就新增，内容一致跳过；内容不一致列为冲突，由你逐条确认（默认保留较新版本），不会静默覆盖。
       </view>
       <button class="btn ghost block mt" @click="pickFile">选择文件导入</button>
       <view v-if="importResult" class="import-result">
@@ -62,11 +66,25 @@
           <text class="t-md">{{ importResult.scores }}</text>
         </view>
         <view v-if="importResult.conflicts.length" class="conflict">
-          <view class="t-sm conflict-title">发现 {{ importResult.conflicts.length }} 条冲突，已跳过（保留本地版本）</view>
-          <view v-for="(c, i) in importResult.conflicts" :key="i" class="conflict-row t-xs">
-            {{ c.kind === 'subject' ? '受试者' : '答卷' }} · {{ c.form_id || c.name || c.uuid }}
+          <view class="t-sm conflict-title">发现 {{ importResult.conflicts.length }} 条冲突，请逐条确认（默认保留较新版本）</view>
+          <view v-for="(c, i) in importResult.conflicts" :key="c.kind + c.uuid + '-' + i" class="conflict-item">
+            <view class="conflict-head">
+              <text class="t-sm">{{ conflictLabel(c) }}</text>
+              <text class="tag" :class="conflictChoices[i] === 'incoming' ? 'warn' : 'gray'">{{ conflictChoices[i] === 'incoming' ? '采用导入' : '保留本地' }}</text>
+            </view>
+            <view class="conflict-times t-xs">
+              <text>本地 {{ fmtTime(c.localUpdatedAt) || '无更新时间' }}</text>
+              <text>导入 {{ fmtTime(c.incomingUpdatedAt) || '无更新时间' }}</text>
+            </view>
+            <view class="conflict-pick">
+              <view class="pick-btn" :class="{ on: conflictChoices[i] === 'local' }" @click="chooseConflict(i, 'local')">保留本地</view>
+              <view class="pick-btn" :class="{ on: conflictChoices[i] === 'incoming' }" @click="chooseConflict(i, 'incoming')">采用导入</view>
+            </view>
           </view>
+          <view class="t-xs conflict-tip">默认按 updated_at 较新的一方预选，可逐条改选。</view>
+          <button class="btn primary block mt" @click="confirmConflicts">确认合并（{{ incomingCount }} 条采用导入）</button>
         </view>
+        <view v-if="confirmSummary" class="t-xs confirm-summary">{{ confirmSummary }}</view>
       </view>
     </view>
 
@@ -84,15 +102,23 @@
 </template>
 
 <script>
-import { exportBundle, mergeBundle, getMeta, setMeta, clearAll, ensureSeeded, listSubjects, listResponses, listScores, nowISO } from '../../store/db.js'
+import { exportBundle, mergeBundle, applyConflictChoices, getMeta, setMeta, clearAll, ensureSeeded, listSubjects, listResponses, listScores, nowISO } from '../../store/db.js'
+import { getSchema } from '../../lib/scoring.js'
 
 export default {
   data() {
     return {
       counts: { subjects: 0, responses: 0, scores: 0 },
-      meta: { last_export_at: null, last_import_at: null },
+      meta: { last_export_at: null, last_import_at: null, site: 'AD' },
       lastFile: null,
-      importResult: null
+      importResult: null,
+      conflictChoices: [],
+      confirmSummary: ''
+    }
+  },
+  computed: {
+    incomingCount() {
+      return this.conflictChoices.filter((c) => c === 'incoming').length
     }
   },
   onShow() {
@@ -110,11 +136,78 @@ export default {
     fmtTime(iso) {
       return (iso || '').slice(0, 16).replace('T', ' ')
     },
+    editSite() {
+      uni.showModal({
+        title: '医院代号',
+        editable: true,
+        placeholderText: '当前 ' + (this.meta.site || 'AD') + '，输入新代号',
+        success: (res) => {
+          if (!res.confirm) return
+          const v = (res.content || '').trim().toUpperCase()
+          if (!v) return
+          if (!/^[A-Z0-9_-]{1,12}$/.test(v)) {
+            uni.showToast({ title: '医院代号为 1-12 位字母数字', icon: 'none' })
+            return
+          }
+          setMeta({ site: v })
+          this.refresh()
+          uni.showToast({ title: '医院代号已保存', icon: 'none' })
+        }
+      })
+    },
     bundleFileName() {
       const d = new Date()
       const p = (n) => String(n).padStart(2, '0')
       const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes())
-      return 'AD量表_导出_' + stamp + '.json'
+      return (this.meta.site || 'AD') + '_AD量表_导出_' + stamp + '.json'
+    },
+    conflictLabel(c) {
+      const kind = c.kind === 'subject' ? '受试者' : c.kind === 'response' ? '答卷' : '计分'
+      if (c.kind === 'subject') return kind + ' · ' + (c.name || c.uuid)
+      const form = this.formName(c.form_id)
+      const subject = this.subjectName(c.kind === 'score' ? c.local && c.local.subject_uuid : c.subject_uuid)
+      return kind + ' · ' + form + (subject ? ' · ' + subject : '')
+    },
+    formName(formId) {
+      try {
+        return getSchema(formId).name
+      } catch (e) {
+        return formId || '—'
+      }
+    },
+    subjectName(uuidVal) {
+      if (!uuidVal) return ''
+      const s = listSubjects(true).find((x) => x.uuid === uuidVal)
+      return s ? s.name : ''
+    },
+    chooseConflict(i, side) {
+      this.conflictChoices[i] = side
+    },
+    confirmConflicts() {
+      if (!this.importResult || !this.importResult.conflicts.length) return
+      const conflicts = this.importResult.conflicts
+      const res = applyConflictChoices(conflicts, this.conflictChoices)
+      const total = conflicts.length
+      const applied = res.subjects + res.responses + res.scores
+      this.confirmSummary = '已确认 ' + total + ' 条冲突：采用导入 ' + applied + ' 条，保留本地 ' + res.kept + ' 条。'
+      this.importResult = { ...this.importResult, conflicts: [] }
+      this.conflictChoices = []
+      this.refresh()
+      uni.showToast({ title: '冲突已确认', icon: 'none' })
+    },
+    jsonErrorLine(text, err) {
+      const msg = (err && err.message) || ''
+      let m = msg.match(/line (\d+)/i)
+      if (m) return Number(m[1])
+      m = msg.match(/position (\d+)/i)
+      if (!m) return 0
+      const pos = Number(m[1])
+      if (!Number.isFinite(pos)) return 0
+      let line = 1
+      for (let i = 0; i < Math.min(pos, text.length); i++) {
+        if (text.charCodeAt(i) === 10) line++
+      }
+      return line
     },
     doExport() {
       const bundle = exportBundle()
@@ -176,9 +269,10 @@ export default {
       try {
         bundle = JSON.parse(text)
       } catch (e) {
+        const line = this.jsonErrorLine(text, e)
         uni.showModal({
           title: '文件无法解析',
-          content: '不是合法的 JSON 文件，整个文件已拒绝导入。',
+          content: '不是合法的 JSON 文件' + (line ? '（第 ' + line + ' 行格式错误）' : '') + '，整个文件已拒绝导入。',
           showCancel: false
         })
         return
@@ -186,12 +280,14 @@ export default {
       try {
         const stat = mergeBundle(bundle)
         this.importResult = stat
+        this.conflictChoices = stat.conflicts.map((c) => (c.newer === 'incoming' ? 'incoming' : 'local'))
+        this.confirmSummary = ''
         this.refresh()
         uni.showModal({
           title: '导入完成',
           content:
             '来自 ' + fileName + '\n新增受试者 ' + stat.subjects + ' 条、答卷 ' + stat.responses + ' 份、计分 ' + stat.scores + ' 条' +
-            (stat.conflicts.length ? '\n冲突 ' + stat.conflicts.length + ' 条已跳过。' : ''),
+            (stat.conflicts.length ? '\n另有 ' + stat.conflicts.length + ' 条冲突待逐条确认（默认保留较新版本）。' : ''),
           showCancel: false
         })
       } catch (e) {
@@ -208,6 +304,8 @@ export default {
           clearAll()
           ensureSeeded()
           this.importResult = null
+          this.conflictChoices = []
+          this.confirmSummary = ''
           this.lastFile = null
           this.refresh()
           uni.showToast({ title: '已重置', icon: 'none' })
@@ -281,6 +379,61 @@ export default {
 }
 .conflict-row {
   margin-top: 4px;
+}
+.edit-link {
+  color: var(--c-primary);
+  font-size: 13px;
+}
+.conflict-item {
+  margin-top: 10px;
+  background: #fff;
+  border: 1px solid var(--c-line-2);
+  border-radius: 8px;
+  padding: 10px;
+}
+.conflict-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.conflict-times {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--c-text-3);
+}
+.conflict-pick {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+.pick-btn {
+  flex: 1;
+  min-height: 40px;
+  line-height: 40px;
+  text-align: center;
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--c-line-strong);
+  color: var(--c-text-2);
+  background: #fff;
+}
+.pick-btn.on {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+  background: var(--c-primary-weak);
+  font-weight: 600;
+}
+.conflict-tip {
+  margin-top: 8px;
+  color: var(--c-text-3);
+}
+.confirm-summary {
+  display: block;
+  margin-top: 8px;
+  color: var(--c-ok);
 }
 .note {
   padding: 4px 18px 20px;
