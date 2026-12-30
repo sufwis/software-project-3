@@ -41,11 +41,12 @@ export function nowISO() {
 
 /* ------------------------------- subjects ------------------------------- */
 
-// 受试者全局编号：医院前缀 + 3 位序号，例如 BJXW-0007
+// 受试者全局编号：医院前缀 + 4 位序号，例如 BJXW-0007（同一医院代号内顺序编号）
 export function nextGlobalId(prefix = 'AD') {
-  const list = listSubjects(true)
+  const site = prefix || getSite()
+  const list = listSubjects(true).filter((s) => (s.site || 'AD') === site)
   const n = list.length + 1
-  return prefix + '-' + String(n).padStart(4, '0')
+  return site + '-' + String(n).padStart(4, '0')
 }
 
 export function listSubjects(includeDeleted = false) {
@@ -62,6 +63,7 @@ export function saveSubject(subject) {
   const idx = list.findIndex((s) => s.uuid === subject.uuid)
   const record = {
     ...subject,
+    site: subject.site || getSite(),
     updated_at: nowISO(),
     deleted: 0
   }
@@ -162,8 +164,10 @@ export function saveScore(score) {
 
 /* --------------------------------- meta --------------------------------- */
 
+const DEFAULT_SITE = 'AD'
+
 export function getMeta() {
-  return read(KEY_META, { last_export_at: null, last_import_at: null })
+  return read(KEY_META, { last_export_at: null, last_import_at: null, site: DEFAULT_SITE })
 }
 
 export function setMeta(patch) {
@@ -172,67 +176,176 @@ export function setMeta(patch) {
   return meta
 }
 
+// 医院代号（FR-23 导出文件顶层 site；subjects 按它进对应命名空间）
+export function getSite() {
+  return getMeta().site || DEFAULT_SITE
+}
+
 /* --------------------------- 导入导出（离线合并） --------------------------- */
 
+// 导出：对齐《数据与接口约定 v0.2》——单一 JSON，顶层 site（医院代号）/exported_at，data 内三张表。
+// 标记删除（deleted=1）的记录也一起导出，删除操作才能随文件同步到另一台设备（FR-25）。
 export function exportBundle() {
   return {
     schema: 'ad-scale-export',
-    schema_version: 1,
+    schema_version: 2,
+    site: getSite(),
     exported_at: nowISO(),
     device: uni.getSystemInfoSync ? uni.getSystemInfoSync().platform || 'device' : 'device',
-    subjects: listSubjects(),
-    responses: listResponses(),
-    scores: listScores()
+    data: {
+      subjects: listSubjects(true).map((s) => ({ ...s, site: s.site || getSite() })),
+      responses: read(KEY_RESPONSES, []),
+      scores: read(KEY_SCORES, [])
+    }
   }
 }
 
-// 合并规则：按 uuid 判重；两边都有且内容不同则记入冲突，交给用户确认（不静默覆盖）
-export function mergeBundle(bundle) {
+// 判断两条记录「内容是否一致」：忽略本地自动维护的时间戳
+function canon(v) {
+  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']'
+  if (v && typeof v === 'object') {
+    return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'
+  }
+  return JSON.stringify(v === undefined ? null : v)
+}
+
+function contentKey(rec) {
+  const o = {}
+  Object.keys(rec || {}).forEach((k) => {
+    if (k !== 'updated_at' && k !== 'created_at') o[k] = rec[k]
+  })
+  return canon(o)
+}
+
+function newerSide(local, incoming) {
+  return (incoming.updated_at || '') > (local.updated_at || '') ? 'incoming' : 'local'
+}
+
+function readBundleData(bundle, site) {
   if (!bundle || bundle.schema !== 'ad-scale-export') {
     throw new Error('文件不是本系统的导出包（缺少 schema 标识）')
   }
+  let data = bundle
+  if (bundle.data !== undefined) {
+    if (!bundle.data || typeof bundle.data !== 'object' || Array.isArray(bundle.data)) {
+      throw new Error('导出文件缺少 data 数据段')
+    }
+    data = bundle.data
+  }
+  const out = { subjects: [], responses: [], scores: [] }
+  ;['subjects', 'responses', 'scores'].forEach((k) => {
+    if (data[k] === undefined) return
+    if (!Array.isArray(data[k])) throw new Error('导出文件的 ' + k + ' 不是数组')
+    out[k] = data[k]
+  })
+  out.subjects.forEach((s, i) => {
+    if (!s || typeof s !== 'object' || !s.uuid) throw new Error('导出文件第 ' + (i + 1) + ' 个受试者缺少 uuid')
+  })
+  out.responses.forEach((r, i) => {
+    if (!r || typeof r !== 'object' || !r.response_uuid) throw new Error('导出文件第 ' + (i + 1) + ' 份答卷缺少 response_uuid')
+  })
+  out.scores.forEach((s, i) => {
+    if (!s || typeof s !== 'object' || (!s.score_uuid && !s.response_uuid)) {
+      throw new Error('导出文件第 ' + (i + 1) + ' 条计分缺少 score_uuid')
+    }
+  })
+  return { data: out, site: bundle.site || site }
+}
+
+// 合并规则：按 uuid 判重；不存在新增；内容一致跳过；内容不一致记入冲突列表，不静默覆盖。
+// 冲突由页面逐条确认（默认选中 updated_at 较新的一方，FR-24）：
+//   页面展示后调用 applyConflictChoices(conflicts, choices) 才真正写入被选中的导入版本。
+export function mergeBundle(bundle) {
+  const site = getSite()
+  const parsed = readBundleData(bundle, site)
+  const data = parsed.data
   const stat = { subjects: 0, responses: 0, scores: 0, conflicts: [] }
 
+  // subjects：按医院代号进入对应命名空间（缺少 site 的旧文件用导入方当前 site 补齐）
   const subjects = listSubjects(true)
   const sMap = new Map(subjects.map((s) => [s.uuid, s]))
-  ;(bundle.subjects || []).forEach((incoming) => {
+  data.subjects.forEach((raw) => {
+    const incoming = { ...raw, site: raw.site || parsed.site }
     const exist = sMap.get(incoming.uuid)
     if (!exist) {
-      subjects.push({ ...incoming, deleted: 0 })
+      const rec = { ...incoming, deleted: incoming.deleted ? 1 : 0 }
+      subjects.push(rec)
+      sMap.set(rec.uuid, rec)
       stat.subjects++
-    } else if ((incoming.updated_at || '') > (exist.updated_at || '')) {
-      Object.assign(exist, incoming)
-      stat.subjects++
-    } else if ((incoming.updated_at || '') !== (exist.updated_at || '')) {
-      stat.conflicts.push({ kind: 'subject', uuid: incoming.uuid, name: incoming.name })
+    } else if (contentKey(exist) === contentKey(incoming)) {
+      // 内容一致，跳过
+    } else {
+      stat.conflicts.push({
+        kind: 'subject',
+        uuid: incoming.uuid,
+        name: incoming.name || exist.name,
+        localUpdatedAt: exist.updated_at || '',
+        incomingUpdatedAt: incoming.updated_at || '',
+        newer: newerSide(exist, incoming),
+        local: exist,
+        incoming: { ...incoming, deleted: incoming.deleted ? 1 : 0, site: incoming.site || site }
+      })
     }
   })
   write(KEY_SUBJECTS, subjects)
 
+  // responses
   const responses = read(KEY_RESPONSES, [])
   const rMap = new Map(responses.map((r) => [r.response_uuid, r]))
-  ;(bundle.responses || []).forEach((incoming) => {
+  data.responses.forEach((raw) => {
+    const incoming = { ...raw, deleted: raw.deleted ? 1 : 0 }
     const exist = rMap.get(incoming.response_uuid)
     if (!exist) {
-      responses.push({ ...incoming, deleted: 0 })
+      responses.push(incoming)
+      rMap.set(incoming.response_uuid, incoming)
       stat.responses++
-    } else if (JSON.stringify(exist.answers) !== JSON.stringify(incoming.answers)) {
+    } else if (contentKey(exist) === contentKey(incoming)) {
+      // 内容一致，跳过
+    } else {
       stat.conflicts.push({
         kind: 'response',
         uuid: incoming.response_uuid,
         form_id: incoming.form_id,
-        subject_uuid: incoming.subject_uuid
+        subject_uuid: incoming.subject_uuid,
+        localUpdatedAt: exist.updated_at || '',
+        incomingUpdatedAt: incoming.updated_at || '',
+        newer: newerSide(exist, incoming),
+        local: exist,
+        incoming
       })
     }
   })
   write(KEY_RESPONSES, responses)
 
+  // scores：按 score_uuid 判重；旧计分记录没有 score_uuid 时回退到「答卷 + 量表」唯一
   const scores = read(KEY_SCORES, [])
-  const cMap = new Map(scores.map((s) => [s.score_uuid, s]))
-  ;(bundle.scores || []).forEach((incoming) => {
-    if (!cMap.has(incoming.score_uuid)) {
-      scores.push({ ...incoming, deleted: 0 })
+  data.scores.forEach((raw) => {
+    const incoming = { ...raw, deleted: raw.deleted ? 1 : 0 }
+    let idx = incoming.score_uuid ? scores.findIndex((s) => s.score_uuid === incoming.score_uuid) : -1
+    if (idx < 0 && incoming.response_uuid) {
+      idx = scores.findIndex((s) => s.response_uuid === incoming.response_uuid && s.form_id === incoming.form_id)
+    }
+    if (idx < 0) {
+      scores.push(incoming)
       stat.scores++
+    } else {
+      const exist = scores[idx]
+      if (contentKey(exist) !== contentKey(incoming)) {
+        stat.conflicts.push({
+          kind: 'score',
+          uuid: incoming.score_uuid || exist.score_uuid,
+          form_id: incoming.form_id,
+          subject_uuid: incoming.subject_uuid,
+          localUpdatedAt: exist.updated_at || exist.computed_at || '',
+          incomingUpdatedAt: incoming.updated_at || incoming.computed_at || '',
+          newer: newerSide(
+            { updated_at: exist.updated_at || exist.computed_at },
+            { updated_at: incoming.updated_at || incoming.computed_at }
+          ),
+          local: exist,
+          incoming
+        })
+      }
     }
   })
   write(KEY_SCORES, scores)
@@ -241,24 +354,74 @@ export function mergeBundle(bundle) {
   return stat
 }
 
+// 逐条确认冲突：choices[i] 为 'incoming'（采用导入版本）或 'local'（保留本地版本）
+export function applyConflictChoices(conflicts, choices) {
+  const result = { subjects: 0, responses: 0, scores: 0, kept: 0 }
+  if (!Array.isArray(conflicts) || !conflicts.length) return result
+
+  const subjects = listSubjects(true)
+  const responses = read(KEY_RESPONSES, [])
+  const scores = read(KEY_SCORES, [])
+  let sChanged = false
+  let rChanged = false
+  let cChanged = false
+
+  conflicts.forEach((c, i) => {
+    if (!c || !c.incoming) return
+    if (choices[i] !== 'incoming') {
+      result.kept++
+      return
+    }
+    const inc = c.incoming
+    if (c.kind === 'subject') {
+      const idx = subjects.findIndex((s) => s.uuid === inc.uuid)
+      if (idx >= 0) subjects[idx] = { ...inc }
+      else subjects.push({ ...inc })
+      sChanged = true
+      result.subjects++
+    } else if (c.kind === 'response') {
+      const idx = responses.findIndex((r) => r.response_uuid === inc.response_uuid)
+      if (idx >= 0) responses[idx] = { ...inc }
+      else responses.push({ ...inc })
+      rChanged = true
+      result.responses++
+    } else if (c.kind === 'score') {
+      let idx = inc.score_uuid ? scores.findIndex((s) => s.score_uuid === inc.score_uuid) : -1
+      if (idx < 0) idx = scores.findIndex((s) => s.response_uuid === inc.response_uuid && s.form_id === inc.form_id)
+      if (idx >= 0) scores[idx] = { ...inc }
+      else scores.push({ ...inc })
+      cChanged = true
+      result.scores++
+    }
+  })
+
+  if (sChanged) write(KEY_SUBJECTS, subjects)
+  if (rChanged) write(KEY_RESPONSES, responses)
+  if (cChanged) write(KEY_SCORES, scores)
+  setMeta({ last_import_at: nowISO() })
+  return result
+}
+
 export function clearAll() {
+  const site = getSite()
   write(KEY_SUBJECTS, [])
   write(KEY_RESPONSES, [])
   write(KEY_SCORES, [])
-  write(KEY_META, { last_export_at: null, last_import_at: null })
+  write(KEY_META, { last_export_at: null, last_import_at: null, site })
 }
 
 /* ------------------------------- 演示数据 ------------------------------- */
 
 export function ensureSeeded() {
   if (listSubjects(true).length > 0) return
+  const site = getSite()
   const demo = [
     { name: '张建国', gender: '男', age: 68, edu_years: 9, edu_level: '中学', note: '社区筛查' },
     { name: '李秀兰', gender: '女', age: 74, edu_years: 3, edu_level: '小学', note: '记忆门诊' },
     { name: '王德明', gender: '男', age: 79, edu_years: 0, edu_level: '文盲', note: '家属陪同' }
   ]
   demo.forEach((d, i) => {
-    saveSubject({ ...d, uuid: uuid(), global_id: 'AD-' + String(i + 1).padStart(4, '0') })
+    saveSubject({ ...d, site, uuid: uuid(), global_id: site + '-' + String(i + 1).padStart(4, '0') })
   })
 }
 

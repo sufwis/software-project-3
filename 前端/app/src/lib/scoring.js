@@ -73,9 +73,10 @@ export function education(subject) {
 }
 
 // 单卷计分。subject 需要 edu_years / edu_level（MMSE 按年限、MoCA-B 按程度分档）
-export function score(formId, answersArray, subject) {
+// responseUuid 传该答卷真实的 response_uuid（算法 v1.0.0 起 score 结果会带回 response_uuid/inputs 用于回溯）
+export function score(formId, answersArray, subject, responseUuid) {
   const schema = getSchema(formId)
-  const response = { form_id: formId, answers: answersArray, response_uuid: newId() }
+  const response = { form_id: formId, answers: answersArray, response_uuid: responseUuid || newId() }
   return scoreResponse(response, schema, subject || {})
 }
 

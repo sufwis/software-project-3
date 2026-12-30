@@ -51,7 +51,7 @@
 </template>
 
 <script>
-import { listSubjects, listResponses, listScores, saveSubject, nextGlobalId, uuid } from '../../store/db.js'
+import { listSubjects, listResponses, listScores, saveSubject, nextGlobalId, uuid, getSite } from '../../store/db.js'
 import { CDR_BUNDLE } from '../../lib/scoring.js'
 
 const CDR_FAMILY = [CDR_BUNDLE.patient, CDR_BUNDLE.informant, CDR_BUNDLE.rating]
@@ -118,9 +118,11 @@ export default {
             uni.showToast({ title: '姓名不能为空', icon: 'none' })
             return
           }
+          const site = getSite()
           const record = saveSubject({
             uuid: uuid(),
-            global_id: nextGlobalId('AD'),
+            global_id: nextGlobalId(site),
+            site,
             name,
             gender: '男',
             age: null,

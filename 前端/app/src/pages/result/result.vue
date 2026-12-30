@@ -224,7 +224,7 @@ export default {
         saveScore({ ...res, subject_uuid: subjectUuid, response_uuid: this.responseUuid })
         return
       }
-      const res = score(this.response.form_id, this.response.answers || [], this.subject)
+      const res = score(this.response.form_id, this.response.answers || [], this.subject, this.responseUuid)
       this.result = res
       saveScore({ ...res, subject_uuid: subjectUuid, response_uuid: this.responseUuid })
     },
